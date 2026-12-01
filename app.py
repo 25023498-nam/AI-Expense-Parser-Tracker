@@ -187,10 +187,13 @@ def review_invoice(image_hash, draft, drafts):
 with st.container(border=True):
     st.subheader("1. Tải ảnh hóa đơn")
     uploads = st.file_uploader(
-        "Chọn ảnh PNG, JPG hoặc JPEG",
+        f"Chọn ảnh PNG, JPG hoặc JPEG (tối đa {MAX_IMAGES_PER_REQUEST} ảnh)",
         type=["png", "jpg", "jpeg"],
         accept_multiple_files=True,
     )
+    vuot_gioi_han = len(uploads) > MAX_IMAGES_PER_REQUEST
+    if vuot_gioi_han:
+        st.warning(f"Vui lòng bỏ bớt ảnh đã chọn để còn tối đa {MAX_IMAGES_PER_REQUEST} ảnh.")
     saved_hashes = set(load_expenses()["image_hash"].dropna())
     selected = {}
     for uploaded in uploads:
@@ -219,10 +222,10 @@ with st.container(border=True):
         "✨ Quét tất cả" if multiple else "✨ Trích xuất bằng AI",
         type="primary",
         use_container_width=True,
-        disabled=not pending,
+        disabled=vuot_gioi_han or not pending,
     )
 
-    if scan and pending:
+    if scan and pending and not vuot_gioi_han:
         with st.spinner("AI đang đọc hóa đơn..."):
             if multiple:
                 pending_ids = list(pending)

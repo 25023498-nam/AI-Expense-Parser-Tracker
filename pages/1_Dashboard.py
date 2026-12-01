@@ -9,6 +9,30 @@ def dinh_dang_tien(so):
     return f"{so:,.0f}".replace(",", ".") + " đ"
 
 
+def ve_bieu_do_cot(du_lieu, truong_x, thu_tu, goc_nhan):
+    st.vega_lite_chart(
+        du_lieu,
+        {
+            "mark": {"type": "bar", "tooltip": True},
+            "encoding": {
+                "x": {
+                    "field": truong_x,
+                    "type": "ordinal",
+                    "sort": thu_tu,
+                    "axis": {"labelAngle": goc_nhan, "labelOverlap": "greedy", "title": None},
+                },
+                "color": {
+                    "field": truong_x,
+                    "type": "nominal",
+                    "scale": {"scheme": "tableau20"},
+                    "legend": None,
+                },
+                "y": {"field": "tong_tien", "type": "quantitative", "title": None},
+            },
+        },
+    )
+
+
 st.set_page_config(page_title="Dashboard chi tiêu", page_icon="📊")
 st.title("📊 Dashboard chi tiêu")
 
@@ -42,8 +66,9 @@ st.subheader("Chi tiêu theo tháng")
 if df_co_ngay.empty:
     st.info("Chưa có hóa đơn nào có ngày hợp lệ.")
 else:
-    theo_thang = (df_co_ngay.groupby("thang")["tong_tien"].sum().sort_index())
-    st.bar_chart(theo_thang)
+    theo_thang = df_co_ngay.groupby("thang", as_index=False)["tong_tien"].sum()
+    ve_bieu_do_cot(theo_thang, "thang", "ascending", 0)
+
 
 # ---------- Bước 4: biểu đồ theo ngày ----------
 st.subheader("Chi tiêu theo ngày")
@@ -60,8 +85,8 @@ else:
 
 # ---------- Bước 5: biểu đồ theo danh mục ----------
 st.subheader("Chi tiêu theo danh mục")
-theo_dm = df.groupby("danh_muc")["tong_tien"].sum().sort_values(ascending=False)
-st.bar_chart(theo_dm)
+theo_dm = df.groupby("danh_muc", as_index=False)["tong_tien"].sum()
+ve_bieu_do_cot(theo_dm, "danh_muc", "-y", 0)
 
 # ---------- Bước 6: bảng chi tiết ----------
 st.subheader("Chi tiết từng hóa đơn")
@@ -81,4 +106,22 @@ bang = (
 
 bang["Tổng tiền"] = bang["Tổng tiền"].apply(dinh_dang_tien)
 
-st.dataframe(bang, hide_index=True, use_container_width=True)
+HOA_DON_MOI_LUOT = 10
+KHOA_SO_DONG = "dashboard_visible_invoice_count"
+if KHOA_SO_DONG not in st.session_state:
+    st.session_state[KHOA_SO_DONG] = HOA_DON_MOI_LUOT
+
+
+def xem_them_hoa_don():
+    st.session_state[KHOA_SO_DONG] += HOA_DON_MOI_LUOT
+
+
+bang_hien_thi = bang.head(st.session_state[KHOA_SO_DONG])
+st.dataframe(
+    bang_hien_thi,
+    hide_index=True,
+    use_container_width=True,
+    height=35 * (len(bang_hien_thi) + 1) + 3,
+)
+if len(bang_hien_thi) < len(bang):
+    st.button("Xem thêm", on_click=xem_them_hoa_don)
