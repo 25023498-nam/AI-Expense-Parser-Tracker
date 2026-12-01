@@ -86,7 +86,38 @@ else:
 # ---------- Bước 5: biểu đồ theo danh mục ----------
 st.subheader("Chi tiêu theo danh mục")
 theo_dm = df.groupby("danh_muc", as_index=False)["tong_tien"].sum()
-ve_bieu_do_cot(theo_dm, "danh_muc", "-y", 0)
+theo_dm = theo_dm.loc[theo_dm["tong_tien"] > 0].sort_values("tong_tien", ascending=False).copy()
+
+if theo_dm.empty:
+    st.info("Chưa có khoản chi dương để hiển thị theo danh mục.")
+else:
+    theo_dm["ty_le"] = theo_dm["tong_tien"] / theo_dm["tong_tien"].sum()
+    ty_le_hien_thi = theo_dm["ty_le"].map("{:.1%}".format).str.replace(".", ",", regex=False)
+    theo_dm["nhan"] = theo_dm["danh_muc"] + " (" + ty_le_hien_thi + ")"
+    theo_dm["tien_hien_thi"] = theo_dm["tong_tien"].apply(dinh_dang_tien)
+    st.vega_lite_chart(
+        theo_dm,
+        {
+            "height": 320,
+            "mark": {"type": "arc", "innerRadius": 72, "padAngle": 0.025, "cornerRadius": 5},
+            "encoding": {
+                "theta": {"field": "tong_tien", "type": "quantitative", "stack": True},
+                "color": {
+                    "field": "nhan",
+                    "type": "nominal",
+                    "sort": theo_dm["nhan"].tolist(),
+                    "scale": {"scheme": "tableau20"},
+                    "legend": {"orient": "bottom", "title": None, "labelLimit": 240},
+                },
+                "order": {"field": "tong_tien", "type": "quantitative", "sort": "descending"},
+                "tooltip": [
+                    {"field": "danh_muc", "type": "nominal", "title": "Danh mục"},
+                    {"field": "tien_hien_thi", "type": "nominal", "title": "Tổng chi"},
+                    {"field": "ty_le", "type": "quantitative", "title": "Tỷ lệ", "format": ".1%"},
+                ],
+            },
+        },
+    )
 
 # ---------- Bước 6: bảng chi tiết ----------
 st.subheader("Chi tiết từng hóa đơn")
