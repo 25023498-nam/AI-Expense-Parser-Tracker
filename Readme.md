@@ -1,49 +1,60 @@
 # AI Expense Parser & Tracker
 
-Ứng dụng Streamlit của Nhóm 18 cho học phần Trí tuệ nhân tạo (CS2046), Track 1.1 (Application). Gemini đọc ảnh hóa đơn và điền bản nháp chi tiêu. Người dùng đối chiếu, sửa và xác nhận trước khi lưu vào sổ CSV trên máy.
+Ứng dụng quản lý chi tiêu từ ảnh hóa đơn. Gemini trích xuất thông tin từ ảnh, người dùng kiểm tra và xác nhận bản nháp trên giao diện Streamlit, sau đó ứng dụng ghi hóa đơn vào sổ CSV. Các báo cáo giúp theo dõi chi tiêu theo thời gian, so sánh danh mục và tra cứu từng hóa đơn.
+
+Dự án của Nhóm 18 cho học phần Trí tuệ nhân tạo (CS2046), Track 1.1 (Application).
 
 ## Cài đặt và chạy
 
-Cần Python 3.10 trở lên và khóa Gemini API. Từ thư mục gốc dự án, chạy các lệnh sau trên PowerShell.
+Cài Python 3 trước khi bắt đầu. Dự án đã được kiểm tra với Python 3.13. Chuẩn bị khóa Gemini API và kết nối Internet để cài thư viện và đọc ảnh hóa đơn. Clone dự án bằng Git hoặc tải ZIP từ GitHub rồi giải nén.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-```
+### Mở ứng dụng
 
-Điền khóa vào biến `GEMINI_API_KEY` trong file `.env`, sau đó chạy ứng dụng.
+- **Windows.** Bấm đúp [`Chay ung dung.bat`](Chay%20ung%20dung.bat). Nếu đang dùng terminal tại thư mục dự án, bạn cũng có thể chạy `python start.py`.
+- **macOS và Linux.** Mở terminal tại thư mục dự án rồi chạy `python3 start.py`. Nếu Python báo thiếu `venv` hoặc `ensurepip`, cài thành phần hỗ trợ môi trường ảo của bản phân phối rồi chạy lại.
 
-```powershell
-.venv\Scripts\python.exe -m streamlit run app.py
-```
+Lần đầu, trình khởi chạy tự tạo `.venv` và cài thư viện. Khi terminal hỏi khóa Gemini API, dán khóa rồi nhấn Enter. Ký tự được ẩn khi nhập, và khóa được lưu trong `.env` để dùng lại. Nếu cần đổi khóa, chỉnh `GEMINI_API_KEY` trong `.env` rồi khởi động lại.
 
-Mở `http://localhost:8501` nếu trình duyệt chưa tự mở. Trên macOS hoặc Linux, dùng `.venv/bin/python` thay cho `.venv\Scripts\python.exe` và dùng `cp .env.example .env` để tạo file cấu hình.
+Các lần sau dùng cùng cách mở ứng dụng. Thư viện được kiểm tra lại khi `requirements.txt` thay đổi hoặc lần cài trước chưa hoàn tất.
 
-Để kiểm tra riêng kết nối Gemini và trích xuất trên ảnh mẫu, chạy lệnh sau từ thư mục gốc.
+Nếu trình duyệt chưa tự mở, truy cập địa chỉ hiển thị trong terminal. Để dừng ứng dụng, nhấn Ctrl+C trong terminal.
 
-```powershell
-.venv\Scripts\python.exe -m expense_tracker.extraction
-```
+## Sử dụng
 
-## Nhập và kiểm tra hóa đơn
+1. Mở **Nhập hóa đơn** và chọn tối đa 5 ảnh PNG, JPG hoặc JPEG mỗi lượt. Bấm nút trích xuất để tạo bản nháp. Ứng dụng phát hiện ảnh trùng dựa trên nội dung tệp.
+2. Đối chiếu tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và các mặt hàng với ảnh gốc. Nhập ngày theo dạng `YYYY-MM-DD` hoặc để trống nếu chưa xác định được. Tổng tiền phải là số nguyên VND không âm.
+3. Bấm **Xác nhận và lưu** cho từng hóa đơn. Sau khi lưu thành công, hóa đơn xuất hiện trong sổ chi tiêu.
+4. Dùng thanh bên để mở báo cáo. **Chi tiêu theo tháng** so sánh các tháng và xem chi theo ngày. **Chi tiêu theo danh mục** hiển thị số tiền và tỷ trọng. **Chi tiết hóa đơn** hỗ trợ lọc theo khoảng ngày hoặc tên cửa hàng và xem danh sách mặt hàng.
 
-1. Tải tối đa 5 ảnh PNG, JPG hoặc JPEG. Hệ thống nhận diện ảnh trùng theo nội dung file.
-2. Bấm **Trích xuất bằng AI** hoặc **Quét tất cả**. Gemini đọc tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và danh sách món nếu có.
-3. Kiểm tra rồi sửa các trường theo ảnh. Nhập ngày thanh toán theo dạng `YYYY-MM-DD` nếu xác định được. Nếu thiếu ngày, có thể để trống. Tổng tiền là số nguyên VND không âm và cần được điền trước khi lưu.
-4. Chọn một trong 8 danh mục gồm Ăn uống, Mua sắm, Di chuyển, Hóa đơn & tiện ích, Y tế, Giáo dục, Giải trí và Khác.
-5. Bấm **Xác nhận và lưu**, rồi mở **Dashboard** để xem lịch sử và thống kê. Hóa đơn thiếu ngày được tính vào tổng chi và biểu đồ danh mục. Biểu đồ ngày và tháng dùng các hóa đơn có ngày hợp lệ.
+Hóa đơn thiếu ngày có thể tra cứu trong **Chi tiết hóa đơn** và vẫn được tính trong báo cáo danh mục khi chọn **Mọi thời điểm**. Các báo cáo theo thời gian dùng ngày thanh toán hợp lệ.
 
-## Dữ liệu và mã nguồn
+## Vận hành và dữ liệu
 
-Lịch sử được lưu tại `data/database.csv`. Ảnh tải lên được gửi đến Gemini để trích xuất. Dùng ảnh mẫu đã che thông tin cá nhân khi trình diễn. Giữ `.env` và sổ chi tiêu ngoài Git. Khi cần sao lưu, sao chép file CSV. Nếu Excel đang mở file và ứng dụng báo lỗi ghi, đóng Excel rồi thử lưu lại.
+- **Trích xuất.** Ứng dụng gửi ảnh đến Gemini khi người dùng yêu cầu đọc hóa đơn. Dùng ảnh đã che thông tin cá nhân khi thử nghiệm hoặc trình diễn.
+- **Lưu trữ.** Sổ được tạo tự động tại `data/database.csv` khi ứng dụng đọc dữ liệu lần đầu. Các báo cáo đọc từ CSV và có thể xem dữ liệu đã lưu mà không cần gọi Gemini. Mỗi bản cài đặt sử dụng sổ CSV trên máy chạy Streamlit.
+- **Sao lưu.** Dừng ứng dụng rồi sao chép `data/database.csv` sang nơi lưu trữ riêng. Để khôi phục, đặt bản sao vào đường dẫn này trước khi chạy lại. Giữ CSV và `.env` ngoài Git.
 
-| Vị trí | Vai trò |
-| --- | --- |
-| `app.py` | Điểm vào Streamlit, kết nối giao diện với Gemini và sổ CSV |
-| `expense_tracker/invoice.py` | Danh mục và quy tắc chuẩn hóa, kiểm tra hóa đơn |
-| `expense_tracker/extraction.py` | Đọc ảnh hóa đơn bằng Gemini, hỗ trợ đọc nhiều ảnh |
-| `expense_tracker/storage.py` | Đọc, ghi CSV và kiểm tra ảnh đã lưu |
-| `expense_tracker/ui/` | Điều hướng và nền trang trong `shell.py`, màn hình nhập trong `intake.py`, các báo cáo trong `reports.py` |
-| `assets/` | CSS dùng chung và thư mục `images/` chứa ảnh nền, ảnh hóa đơn mẫu |
-| `data/` | Sổ CSV được tạo khi chạy ứng dụng |
+## Cấu trúc mã nguồn
+
+| Đường dẫn                                                                              | Trách nhiệm                                                                                               |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`Chay ung dung.bat`](Chay%20ung%20dung.bat), [`start.py`](start.py) | Lối tắt Windows và trình khởi chạy dùng chung cho cả ba hệ                                                          |
+| [`app.py`](app.py)                                                                     | Điểm khởi chạy Streamlit, kết nối giao diện với phần trích xuất và lưu trữ                                |
+| [`expense_tracker/extraction.py`](expense_tracker/extraction.py)                       | Đọc ảnh, gọi Gemini và ghép kết quả với từng ảnh                                                          |
+| [`expense_tracker/invoice.py`](expense_tracker/invoice.py)                             | Danh mục và quy tắc chuẩn hóa ngày, số tiền, bản nháp                                                     |
+| [`expense_tracker/storage.py`](expense_tracker/storage.py)                             | Đọc và ghi CSV, kiểm tra ảnh đã lưu                                                                       |
+| [`expense_tracker/ui/`](expense_tracker/ui/)                                           | `shell.py` quản lý điều hướng, `intake.py` phụ trách nhập và duyệt hóa đơn, `reports.py` hiển thị báo cáo |
+| [`assets/`](assets/)                                                                   | CSS, ảnh nền và ảnh mẫu để kiểm tra trích xuất                                                            |
+| [`requirements.txt`](requirements.txt), [`.env.example`](.env.example)                 | Danh sách thư viện và mẫu cấu hình môi trường                                                             |
+
+## Xử lý sự cố
+
+| Hiện tượng                                      | Cách kiểm tra                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Windows báo không tìm thấy Python               | Cài Python 3 và bật tùy chọn thêm Python vào PATH khi cài, sau đó bấm đúp lại tệp `.bat`.                                      |
+| Cài thư viện thất bại                           | Kiểm tra kết nối Internet rồi chạy lại. Nếu môi trường `.venv` bị hỏng, đổi tên thư mục đó rồi chạy lại để tạo môi trường mới. |
+| Ứng dụng báo thiếu khóa hoặc không đọc được ảnh | Kiểm tra `GEMINI_API_KEY`, kết nối mạng và lỗi Gemini hiển thị. Thử lại với một ảnh rõ nét.                                    |
+| Có bản nháp nhưng chưa lưu được                 | Kiểm tra ngày và tổng tiền. Nếu CSV đang mở trong Excel, đóng tệp rồi thử lại.                                                 |
+| Hóa đơn đã lưu chưa xuất hiện trong báo cáo     | Kiểm tra kỳ báo cáo và bộ lọc. Với hóa đơn thiếu ngày, mở mục **Chưa có ngày** trong **Chi tiết hóa đơn**.                     |
+
+Để kiểm tra riêng kết nối và khả năng đọc ảnh mà không ghi vào sổ, chạy `.venv\Scripts\python.exe -m expense_tracker.extraction` trên Windows hoặc `.venv/bin/python -m expense_tracker.extraction` trên macOS và Linux. Lệnh gửi ảnh mẫu đi kèm tới Gemini và in kết quả trong terminal.
