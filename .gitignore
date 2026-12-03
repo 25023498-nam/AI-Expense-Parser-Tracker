@@ -3,3 +3,6 @@
 __pycache__/
 *.pyc
 data/database.csv
+# Generated preview artifacts
+preview/.taste-skill/
+preview/screenshots/

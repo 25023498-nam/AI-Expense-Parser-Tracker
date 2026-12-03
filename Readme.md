@@ -23,7 +23,7 @@ Mở `http://localhost:8501` nếu trình duyệt chưa tự mở. Trên macOS h
 Để kiểm tra riêng kết nối Gemini và trích xuất trên ảnh mẫu, chạy lệnh sau từ thư mục gốc.
 
 ```powershell
-.venv\Scripts\python.exe -m utils.ai_core
+.venv\Scripts\python.exe -m expense_tracker.extraction
 ```
 
 ## Nhập và kiểm tra hóa đơn
@@ -38,10 +38,15 @@ Mở `http://localhost:8501` nếu trình duyệt chưa tự mở. Trên macOS h
 
 Lịch sử được lưu tại `data/database.csv`. Ảnh tải lên được gửi đến Gemini để trích xuất. Dùng ảnh mẫu đã che thông tin cá nhân khi trình diễn. Giữ `.env` và sổ chi tiêu ngoài Git. Khi cần sao lưu, sao chép file CSV. Nếu Excel đang mở file và ứng dụng báo lỗi ghi, đóng Excel rồi thử lưu lại.
 
-| Tệp | Vai trò |
+| Vị trí | Vai trò |
 | --- | --- |
-| `app.py` | Tải ảnh, duyệt bản nháp và xác nhận lưu |
-| `utils/ai_core.py` | Tích hợp Gemini cho một ảnh hoặc một nhóm ảnh |
-| `utils/invoice_core.py` | Danh mục dùng chung và kiểm tra dữ liệu hóa đơn |
-| `utils/data_core.py` | Đọc, ghi CSV và kiểm tra ảnh đã lưu |
-| `pages/1_Dashboard.py` | Thống kê và lịch sử chi tiêu |
+| `app.py` | Điểm vào Streamlit, kết nối giao diện với Gemini và sổ CSV |
+| `expense_tracker/invoice.py` | Danh mục và quy tắc chuẩn hóa, kiểm tra hóa đơn |
+| `expense_tracker/extraction.py` | Đọc ảnh hóa đơn bằng Gemini, hỗ trợ đọc nhiều ảnh |
+| `expense_tracker/storage.py` | Đọc, ghi CSV và kiểm tra ảnh đã lưu |
+| `expense_tracker/ui/` | Điều hướng và nền trang trong `shell.py`, màn hình nhập trong `intake.py`, các báo cáo trong `reports.py` |
+| `assets/` | CSS dùng chung và thư mục `images/` chứa ảnh nền, ảnh hóa đơn mẫu |
+| `preview/` | Điểm vào demo và dữ liệu mẫu dùng trong phiên |
+| `data/` | Sổ CSV được tạo khi chạy ứng dụng |
+
+Để xem bản demo với dữ liệu mẫu, chạy `.venv\Scripts\python.exe -m streamlit run preview/demo.py` từ thư mục gốc.

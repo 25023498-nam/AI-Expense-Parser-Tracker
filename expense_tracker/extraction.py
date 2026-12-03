@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from PIL import Image
-from utils.invoice_core import CATEGORIES, normalize_draft
+from expense_tracker.invoice import CATEGORIES, normalize_draft
 
 # Đường dẫn tuyệt đối đến thư mục gốc dự án (file này nằm trong utils/)
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -134,7 +134,7 @@ def _generate_json(contents):
 
 # --- CHẠY TEST TRỰC TIẾP ---
 if __name__ == "__main__":
-    test_image = BASE_DIR / "assets" / "nghieng.png"
+    test_image = BASE_DIR / "assets" / "images" / "nghieng.png"
     print("Đang gửi ảnh lên Gemini API...")
     try:
         hoa_don = extract_invoice_data(test_image)

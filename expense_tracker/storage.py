@@ -4,7 +4,7 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 
 import pandas as pd
-from utils.invoice_core import CATEGORIES, parse_payment_date, parse_vnd
+from expense_tracker.invoice import CATEGORIES, parse_payment_date, parse_vnd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"

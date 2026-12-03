@@ -1,0 +1,104 @@
+:root {
+  --paper: light-dark(#fffdf8, #202b26);
+  --ground: light-dark(#f0efe6, #16201c);
+  --ink: light-dark(#172c25, #f4f2e8);
+  --muted: light-dark(#4c6157, #bdcfc3);
+  --line: light-dark(#d7dfd3, #455b50);
+  --brand: light-dark(#125a45, #a5dfbd);
+  --soft: light-dark(#e3eee4, #2f473b);
+}
+
+.stApp {
+  background-color: var(--ground);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stAppDeployButton"] { display: none; }
+
+[data-testid="stSidebar"] { background: var(--paper); border-right: 1px solid var(--line); }
+[data-testid="stSidebarNavLink"] { min-height: 44px; border-radius: 8px; }
+[data-testid="stSidebarNavLink"][aria-current="page"] { background: var(--soft); color: var(--brand); }
+[data-testid="stSidebarNavLink"]:hover { background: var(--soft); }
+
+.stMainBlockContainer { max-width: 1160px; padding-top: clamp(3.4rem, 7vw, 5.5rem); }
+.stMainBlockContainer h1, .stMainBlockContainer h2, .stMainBlockContainer h3 {
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+.stMainBlockContainer [data-testid="stVerticalBlockBorderWrapper"] > div,
+.stMainBlockContainer [data-testid="stVerticalBlock"][style*="border"] {
+  border-color: var(--line) !important;
+}
+
+.st-key-intake, .st-key-report {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.st-key-intake { box-shadow: 0 12px 48px #122b2520; }
+.st-key-intake [data-testid="stFileUploaderDropzone"] {
+  padding: 1rem;
+  background: var(--soft);
+  border: 1px dashed var(--brand);
+  border-radius: 10px;
+}
+.st-key-intake [data-testid="stFileUploaderDropzoneInstructions"] { color: var(--ink); }
+
+.stMainBlockContainer button[kind="primary"]:enabled { background: var(--brand); color: var(--paper); border-color: var(--brand); }
+.stMainBlockContainer button { min-height: 44px; transition: transform .16s ease, filter .16s ease; }
+.stMainBlockContainer button:hover:enabled { transform: translateY(-2px); filter: brightness(1.08); }
+.stApp :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+
+.report-heading h1, .intake-heading h1 {
+  font-family: "Segoe UI", Arial, sans-serif;
+  letter-spacing: normal;
+  font-weight: 500;
+  font-size: clamp(2.1rem, 5vw, 4.2rem);
+  line-height: 1.08;
+  margin: 0;
+  padding: .25rem 0 .65rem;
+}
+.report-heading p, .intake-heading p { color: var(--muted); margin: 0; max-width: 50ch; }
+.report-heading, .intake-heading { padding-bottom: 1rem; animation: enter .36s ease both; }
+.report-heading { border-bottom: 1px solid var(--line); }
+[data-testid="stMetric"] {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .85rem 1rem;
+}
+[data-testid="stMetricValue"] {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.35rem, 2.65vw, 2rem);
+}
+
+.category-list { margin: 0; padding: 0; list-style: none; }
+.category-list li { padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.category-list li:last-child { border-bottom: 0; }
+.category-line { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; }
+.category-line span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.category-track { height: 7px; margin-top: .55rem; border-radius: 4px; background: var(--soft); }
+.category-fill { height: 100%; border-radius: inherit; background: var(--brand); }
+
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 580px) {
+  .stMainBlockContainer { padding-inline: 1rem; }
+  .st-key-intake [data-testid="stFileUploaderDropzone"] { flex-wrap: wrap; gap: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .report-heading, .intake-heading { animation: none; }
+  .stMainBlockContainer button { transition: none; }
+}
+
+.stMainBlockContainer h2 { font-size: clamp(1.5rem, 3vw, 1.85rem); }
+.stApp a:focus-visible { opacity: 1; outline-color: var(--brand); }
+[data-testid="stExpandSidebarButton"] button, [data-testid="stMainMenu"] button {
+  min-width: 44px;
+  min-height: 44px;
+}
