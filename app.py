@@ -1,13 +1,15 @@
-from datetime import datetime
+import base64
 from hashlib import sha256
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-import base64
 
-from pathlib import Path
 from utils.ai_core import extract_invoice_batch, extract_invoice_data
 from utils.data_core import DuplicateImageError, load_expenses, save_expense
+from utils.invoice_core import CATEGORIES, MAX_VND, parse_vnd
+
+st.set_page_config(page_title="AI Expense Tracker", page_icon="🧾", layout="centered")
 
 def set_background():
     def png_url(filename):
@@ -35,20 +37,7 @@ def set_background():
             unsafe_allow_html=True
     )
 
-set_background() 
-
-DANH_MUC = ["Ăn uống", "Mua sắm", "Di chuyển", "Khác"]
-
-
-def safe_int(value):
-    """Chuyển '150.000', 150000 hoặc 150000.0 thành số nguyên. Lỗi thì trả về 0."""
-    if isinstance(value, (int, float)):
-        return int(value)
-    digits = "".join(ch for ch in str(value or "") if ch.isdigit())
-    return int(digits) if digits else 0
-
-
-st.set_page_config(page_title="AI Expense Tracker", page_icon="🧾", layout ="centered")
+set_background()
 st.markdown(
     """
     <style>
@@ -97,7 +86,6 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-#st.title("🧾 Nhập hóa đơn")
 
 MAX_IMAGES_PER_REQUEST = 5
 DUPLICATE_MESSAGE = "Ảnh này đã được dùng cho một hóa đơn đã lưu."
@@ -106,65 +94,50 @@ DUPLICATE_MESSAGE = "Ảnh này đã được dùng cho một hóa đơn đã l�
 def review_invoice(image_hash, draft, drafts):
     col1, col2 = st.columns(2)
     ten = col1.text_input("Tên cửa hàng", value=str(draft.get("ten_cua_hang") or ""), key=f"store_{image_hash}")
-    ngay_ai = draft.get("ngay_thanh_toan")
-
-    # Đổi None, "None" và "null" thành ô trống
-    if ngay_ai is None or str(ngay_ai).strip().lower() in {"none", "null"}:
-        ngay_ai = ""
-
     ngay = col2.text_input(
-        "Ngày (YYYY-MM-DD)",
-        value=str(ngay_ai), key=f"date_{image_hash}"
+        "Ngày thanh toán (YYYY-MM-DD)",
+        value=draft["ngay_thanh_toan"] or "",
+        help="Nhập hoặc sửa ngày theo hóa đơn. Có thể để trống nếu không xác định được.",
+        key=f"date_{image_hash}",
     )
     tong = col1.number_input(
-        "Tổng tiền (đ)", min_value=0, step=1000, value=max(0, safe_int(draft.get("tong_tien"))),
+        "Tổng tiền (đ)", min_value=0, max_value=MAX_VND, step=1, value=draft["tong_tien"],
         key=f"total_{image_hash}"
     )
-    dm = draft.get("danh_muc")
     danh_muc = col2.selectbox(
         "Danh mục",
-        DANH_MUC,
-        index=DANH_MUC.index(dm) if dm in DANH_MUC else DANH_MUC.index("Khác"),
+        CATEGORIES,
+        index=CATEGORIES.index(draft["danh_muc"]),
         key=f"category_{image_hash}",
     )
 
     st.markdown("**Danh sách món** (sửa, thêm hoặc xóa dòng được)")
-    items_df = pd.DataFrame(draft.get("danh_sach_mon") or [], columns=["ten_mon", "gia"])
-    items = st.data_editor(items_df, num_rows="dynamic", key=f"items_{image_hash}")
+    items_df = pd.DataFrame(draft["danh_sach_mon"], columns=["ten_mon", "gia"]).astype(
+        {"ten_mon": "string", "gia": "Int64"}
+    )
+    items = st.data_editor(
+        items_df,
+        column_config={"gia": st.column_config.NumberColumn("Giá (đ)", min_value=0, step=1)},
+        num_rows="dynamic",
+        key=f"items_{image_hash}",
+    )
 
     # ---------- Bước 3: kiểm tra và lưu ----------
     if st.button("Xác nhận và lưu", key=f"save_{image_hash}"):
-        # Làm sạch ngày
-        ngay = ngay.strip()
-
-        if ngay.lower() in {"none", "null"}:
-            ngay = ""
-
-        # Chỉ kiểm tra nếu có nhập ngày
-        if ngay:
-            try:
-                datetime.strptime(ngay, "%Y-%m-%d")
-            except ValueError:
-                st.error(
-                    "Ngày phải đúng dạng YYYY-MM-DD, ví dụ 2025-01-15."
-                )
+        mon = []
+        for ten_mon, gia in items.dropna(subset=["ten_mon"]).itertuples(index=False, name=None):
+            ten_mon = str(ten_mon).strip()
+            if not ten_mon:
+                continue
+            amount = parse_vnd(gia)
+            if pd.notna(gia) and amount is None:
+                st.error(f"Giá của món {ten_mon} phải là số nguyên VND không âm.")
                 return
-
-        # Xử lý danh sách món
-        mon = (
-            items.dropna(subset=["ten_mon"])
-            .assign(
-                gia=lambda d: pd.to_numeric(
-                    d["gia"],
-                    errors="coerce"
-                ).fillna(0).astype(int)
-            )
-            .to_dict("records")
-        )
+            mon.append({"ten_mon": ten_mon, "gia": amount})
 
         # Dữ liệu chuẩn bị lưu
         hoa_don_moi = {
-            "ngay_thanh_toan": ngay or None,
+            "ngay_thanh_toan": ngay,
             "ten_cua_hang": ten,
             "tong_tien": tong,
             "danh_muc": danh_muc,
@@ -177,6 +150,8 @@ def review_invoice(image_hash, draft, drafts):
             save_expense(hoa_don_moi)
         except DuplicateImageError:
             st.warning(DUPLICATE_MESSAGE)
+        except ValueError as error:
+            st.error(str(error))
         except OSError:
             st.error("Chưa lưu được hóa đơn. Hãy đóng sổ CSV nếu đang mở rồi thử lại.")
         else:
@@ -221,27 +196,21 @@ with st.container(border=True):
     scan = st.button(
         "✨ Quét tất cả" if multiple else "✨ Trích xuất bằng AI",
         type="primary",
-        use_container_width=True,
+        width="stretch",
         disabled=vuot_gioi_han or not pending,
     )
 
     if scan and pending and not vuot_gioi_han:
         with st.spinner("AI đang đọc hóa đơn..."):
             if multiple:
-                pending_ids = list(pending)
-                for start in range(0, len(pending_ids), MAX_IMAGES_PER_REQUEST):
-                    group_ids = pending_ids[start:start + MAX_IMAGES_PER_REQUEST]
-                    group = {image_hash: pending[image_hash] for image_hash in group_ids}
-                    try:
-                        results = extract_invoice_batch(group)
-                    except Exception as error:
-                        names = ", ".join(file.name for file in group.values())
-                        st.error(f"Không đọc được nhóm ảnh ({names}): {error}")
-                        continue
-
+                try:
+                    results = extract_invoice_batch(pending)
+                except Exception as error:
+                    st.error(f"Không đọc được nhóm ảnh: {error}")
+                else:
                     drafts.update(results)
-                    for image_hash in group.keys() - results.keys():
-                        st.warning(f"{group[image_hash].name} — Không nhận được kết quả cho ảnh này.")
+                    for image_hash in pending.keys() - results.keys():
+                        st.warning(f"{pending[image_hash].name} — Không nhận được kết quả cho ảnh này.")
             else:
                 image_hash, uploaded = next(iter(pending.items()))
                 uploaded.seek(0)

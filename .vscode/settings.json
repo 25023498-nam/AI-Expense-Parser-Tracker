@@ -1,0 +1,12 @@
+{
+  "python.terminal.useEnvFile": true,
+
+  // Bật Material Icon Theme
+  "workbench.iconTheme": "material-icon-theme",
+
+  // Đặt Prettier làm công cụ định dạng mặc định
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+
+  // Tự động định dạng code mỗi khi nhấn Ctrl + S (Lưu file)
+  "editor.formatOnSave": true
+}

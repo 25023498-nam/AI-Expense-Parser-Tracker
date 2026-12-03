@@ -44,8 +44,7 @@ if df.empty:
     st.info("Chưa có hóa đơn nào. Hãy nhập hóa đơn ở trang chính.")
     st.stop()
 
-df["ngay"] = pd.to_datetime(df["ngay_thanh_toan"], errors="coerce")
-df["tong_tien"] = pd.to_numeric(df["tong_tien"], errors="coerce").fillna(0)
+df["ngay"] = pd.to_datetime(df["ngay_thanh_toan"], errors="coerce", format="mixed")
 
 # Tạo bảng phụ chỉ gồm các hóa đơn có ngày hợp lệ
 df_co_ngay = df.dropna(subset=["ngay"]).copy()
@@ -59,6 +58,12 @@ c1, c2, c3 = st.columns(3)
 c1.metric("Tổng chi", dinh_dang_tien(df["tong_tien"].sum()))
 c2.metric("Số hóa đơn", len(df))
 c3.metric("Trung bình mỗi hóa đơn", dinh_dang_tien(df["tong_tien"].mean()))
+so_hoa_don_thieu_ngay = len(df) - len(df_co_ngay)
+if so_hoa_don_thieu_ngay:
+    st.caption(
+        f"{so_hoa_don_thieu_ngay} hóa đơn chưa có ngày hợp lệ. "
+        "Các hóa đơn này vẫn được tính vào tổng chi và thống kê theo danh mục."
+    )
 
 # ---------- Bước 3: biểu đồ theo tháng ----------
 st.subheader("Chi tiêu theo tháng")
@@ -151,7 +156,6 @@ bang_hien_thi = bang.head(st.session_state[KHOA_SO_DONG])
 st.dataframe(
     bang_hien_thi,
     hide_index=True,
-    use_container_width=True,
     height=35 * (len(bang_hien_thi) + 1) + 3,
 )
 if len(bang_hien_thi) < len(bang):
