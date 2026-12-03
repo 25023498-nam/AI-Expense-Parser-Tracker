@@ -9,7 +9,7 @@ from expense_tracker.ui.reports import categories, invoices, monthly
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
 
-def run_app(intake, load_expenses, *, monthly_path="Dashboard", demo=False):
+def run_app(intake, load_expenses):
     st.set_page_config(page_title="Sổ chi tiêu", page_icon=":material/receipt_long:", layout="wide")
 
     page = st.navigation({
@@ -17,7 +17,7 @@ def run_app(intake, load_expenses, *, monthly_path="Dashboard", demo=False):
             st.Page(intake, title="Nhập hóa đơn", icon=":material/add_a_photo:", default=True),
         ],
         "Dashboard": [
-            st.Page(partial(monthly, load_expenses), title="Chi tiêu theo tháng", icon=":material/calendar_month:", url_path=monthly_path),
+            st.Page(partial(monthly, load_expenses), title="Chi tiêu theo tháng", icon=":material/calendar_month:", url_path="Dashboard"),
             st.Page(partial(categories, load_expenses), title="Chi tiêu theo danh mục", icon=":material/donut_large:", url_path="danh-muc"),
             st.Page(partial(invoices, load_expenses), title="Chi tiết hóa đơn", icon=":material/receipt_long:", url_path="hoa-don"),
         ],
@@ -46,7 +46,5 @@ def run_app(intake, load_expenses, *, monthly_path="Dashboard", demo=False):
 
     with st.sidebar:
         st.markdown("**Sổ chi tiêu**")
-        if demo:
-            st.caption("Bản demo · Dữ liệu mẫu")
 
     page.run()

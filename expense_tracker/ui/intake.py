@@ -78,7 +78,7 @@ def review_invoice(image_hash, draft, drafts, save_expense):
             st.success("Đã lưu hóa đơn vào sổ.")
 
 
-def render_intake(*, load_expenses, save_expense, extract_invoice_data, extract_invoice_batch, demo=False):
+def render_intake(*, load_expenses, save_expense, extract_invoice_data, extract_invoice_batch):
     st.html("""
         <div class="st-key-intake intake-heading">
             <h1>Nhập hóa đơn</h1>
@@ -120,9 +120,8 @@ def render_intake(*, load_expenses, save_expense, extract_invoice_data, extract_
             pending = selected
 
         multiple = len(selected) > 1
-        scan_label = "Đọc hóa đơn mẫu" if demo else "Trích xuất bằng AI"
         scan = st.button(
-            "Quét tất cả" if multiple else scan_label,
+            "Quét tất cả" if multiple else "Trích xuất bằng AI",
             icon=":material/document_scanner:",
             type="primary",
             width="stretch",
@@ -130,8 +129,7 @@ def render_intake(*, load_expenses, save_expense, extract_invoice_data, extract_
         )
 
         if scan and pending and not vuot_gioi_han:
-            status = "Đang tạo hóa đơn mẫu..." if demo else "AI đang đọc hóa đơn..."
-            with st.spinner(status):
+            with st.spinner("AI đang đọc hóa đơn..."):
                 if multiple:
                     try:
                         results = extract_invoice_batch(pending)

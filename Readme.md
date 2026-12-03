@@ -46,7 +46,4 @@ Lịch sử được lưu tại `data/database.csv`. Ảnh tải lên được g
 | `expense_tracker/storage.py` | Đọc, ghi CSV và kiểm tra ảnh đã lưu |
 | `expense_tracker/ui/` | Điều hướng và nền trang trong `shell.py`, màn hình nhập trong `intake.py`, các báo cáo trong `reports.py` |
 | `assets/` | CSS dùng chung và thư mục `images/` chứa ảnh nền, ảnh hóa đơn mẫu |
-| `preview/` | Điểm vào demo và dữ liệu mẫu dùng trong phiên |
 | `data/` | Sổ CSV được tạo khi chạy ứng dụng |
-
-Để xem bản demo với dữ liệu mẫu, chạy `.venv\Scripts\python.exe -m streamlit run preview/demo.py` từ thư mục gốc.
