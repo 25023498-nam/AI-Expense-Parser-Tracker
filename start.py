@@ -52,8 +52,10 @@ def get_api_key():
     while True:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
-            key = getpass.getpass("Dán khóa Gemini API rồi nhấn Enter: ").strip()
-        if key and key != example_key:
+            key = getpass.getpass("Dán khóa Gemini API hoặc nhấn Enter để dùng chức năng nhập tay: ").strip()
+        if not key:
+            return ""
+        if key != example_key:
             break
         print("Hãy nhập khóa Gemini API của bạn.")
 

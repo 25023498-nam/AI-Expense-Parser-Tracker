@@ -4,6 +4,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
+from expense_tracker import storage
 from expense_tracker.invoice import parse_vnd
 
 
@@ -11,8 +12,8 @@ def money(amount):
     return f"{amount:,.0f}".replace(",", ".") + " đ"
 
 
-def expenses(load_expenses):
-    frame = load_expenses()
+def expenses():
+    frame = storage.load_expenses()
     frame["ten_cua_hang"] = frame["ten_cua_hang"].fillna("").astype(str)
     frame["danh_muc"] = frame["danh_muc"].fillna("Khác").astype(str)
     frame["ngay"] = pd.to_datetime(frame["ngay_thanh_toan"], errors="coerce", format="mixed").dt.normalize()
@@ -43,9 +44,9 @@ def chart(frame, label, title, mark):
     }, width="stretch")
 
 
-def monthly(load_expenses):
+def monthly():
     heading("Chi tiêu theo tháng", "So sánh các tháng và xem thời điểm phát sinh chi tiêu trong tháng đã chọn.")
-    frame = expenses(load_expenses)
+    frame = expenses()
     dated = frame.dropna(subset=["thang"])
     if dated.empty:
         st.info("Chưa có hóa đơn có ngày thanh toán.")
@@ -82,9 +83,9 @@ def monthly(load_expenses):
         st.caption(f"{missing} hóa đơn chưa có ngày xuất hiện trong Chi tiết hóa đơn và thống kê danh mục mọi thời điểm.")
 
 
-def categories(load_expenses):
+def categories():
     heading("Chi tiêu theo danh mục", "Xem khoản chi nào chiếm phần lớn trong sổ.")
-    frame = expenses(load_expenses)
+    frame = expenses()
     months = sorted(frame["thang"].dropna().unique(), reverse=True)
     month = st.selectbox("Kỳ báo cáo", [None, *months],
                          format_func=lambda value: "Mọi thời điểm" if value is None else value.strftime("%m/%Y"))
@@ -164,9 +165,9 @@ def categories(load_expenses):
             st.html(f'<ul class="category-list">{"".join(rows)}</ul>')
 
 
-def invoices(load_expenses):
+def invoices():
     heading("Chi tiết hóa đơn", "Chọn khoảng ngày hoặc tìm theo tên cửa hàng. Mở hóa đơn để xem các mặt hàng.")
-    frame = expenses(load_expenses)
+    frame = expenses()
     mode = st.radio("Tra cứu theo ngày", ["Tất cả", "Khoảng ngày", "Chưa có ngày"], horizontal=True)
     if mode == "Khoảng ngày":
         dated = frame.dropna(subset=["ngay"])
@@ -208,7 +209,10 @@ def invoices(load_expenses):
                     items = json.loads(getattr(row, "danh_sach_mon", None) or "[]")
                 except (TypeError, ValueError):
                     items = []
-                items = [item for item in items if isinstance(item, dict) and item.get("ten_mon")] if isinstance(items, list) else []
+                if isinstance(items, list):
+                    items = [item for item in items if isinstance(item, dict) and item.get("ten_mon")]
+                else:
+                    items = []
                 if not items:
                     st.write("Hóa đơn chưa có danh sách mặt hàng.")
                 else:

@@ -1,25 +1,25 @@
 import base64
-from functools import partial
 from pathlib import Path
 
 import streamlit as st
 
+from expense_tracker.ui.intake import render_intake
 from expense_tracker.ui.reports import categories, invoices, monthly
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
 
-def run_app(intake, load_expenses):
+def run_app():
     st.set_page_config(page_title="Sổ chi tiêu", page_icon=":material/receipt_long:", layout="wide")
 
     page = st.navigation({
         "Hóa đơn": [
-            st.Page(intake, title="Nhập hóa đơn", icon=":material/add_a_photo:", default=True),
+            st.Page(render_intake, title="Nhập hóa đơn", icon=":material/add_a_photo:", default=True),
         ],
         "Dashboard": [
-            st.Page(partial(monthly, load_expenses), title="Chi tiêu theo tháng", icon=":material/calendar_month:", url_path="Dashboard"),
-            st.Page(partial(categories, load_expenses), title="Chi tiêu theo danh mục", icon=":material/donut_large:", url_path="danh-muc"),
-            st.Page(partial(invoices, load_expenses), title="Chi tiết hóa đơn", icon=":material/receipt_long:", url_path="hoa-don"),
+            st.Page(monthly, title="Chi tiêu theo tháng", icon=":material/calendar_month:", url_path="Dashboard"),
+            st.Page(categories, title="Chi tiêu theo danh mục", icon=":material/donut_large:", url_path="danh-muc"),
+            st.Page(invoices, title="Chi tiết hóa đơn", icon=":material/receipt_long:", url_path="hoa-don"),
         ],
     })
 

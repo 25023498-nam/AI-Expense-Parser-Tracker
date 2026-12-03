@@ -1,30 +1,37 @@
 # AI Expense Parser & Tracker
 
-Ứng dụng quản lý chi tiêu từ ảnh hóa đơn. Gemini trích xuất thông tin từ ảnh, người dùng kiểm tra và xác nhận bản nháp trên giao diện Streamlit, sau đó ứng dụng ghi hóa đơn vào sổ CSV. Các báo cáo giúp theo dõi chi tiêu theo thời gian, so sánh danh mục và tra cứu từng hóa đơn.
+Ứng dụng quản lý chi tiêu chạy trên máy tính và mở trong trình duyệt. Bạn có thể tự nhập khoản chi hoặc dùng Gemini để đọc ảnh hóa đơn rồi kiểm tra bản nháp trước khi lưu vào sổ CSV. Các báo cáo giúp theo dõi chi tiêu theo thời gian, so sánh danh mục và tra cứu từng hóa đơn.
 
 Dự án của Nhóm 18 cho học phần Trí tuệ nhân tạo (CS2046), Track 1.1 (Application).
 
 ## Cài đặt và chạy
 
-Cài Python 3 trước khi bắt đầu. Dự án đã được kiểm tra với Python 3.13. Chuẩn bị khóa Gemini API và kết nối Internet để cài thư viện và đọc ảnh hóa đơn. Clone dự án bằng Git hoặc tải ZIP từ GitHub rồi giải nén.
+Cài Python 3 trước khi bắt đầu. Dự án đã được kiểm tra với Python 3.13. Cần Internet để cài thư viện lần đầu. Khóa Gemini API và kết nối Internet chỉ cần cho chức năng đọc ảnh sau khi cài xong. Clone dự án bằng Git hoặc tải ZIP từ GitHub rồi giải nén.
 
 ### Mở ứng dụng
 
 - **Windows.** Bấm đúp [`Chay ung dung.bat`](Chay%20ung%20dung.bat). Nếu đang dùng terminal tại thư mục dự án, bạn cũng có thể chạy `python start.py`.
 - **macOS và Linux.** Mở terminal tại thư mục dự án rồi chạy `python3 start.py`. Nếu Python báo thiếu `venv` hoặc `ensurepip`, cài thành phần hỗ trợ môi trường ảo của bản phân phối rồi chạy lại.
 
-Lần đầu, trình khởi chạy tự tạo `.venv` và cài thư viện. Khi terminal hỏi khóa Gemini API, dán khóa rồi nhấn Enter. Ký tự được ẩn khi nhập, và khóa được lưu trong `.env` để dùng lại. Nếu cần đổi khóa, chỉnh `GEMINI_API_KEY` trong `.env` rồi khởi động lại.
+Lần đầu, trình khởi chạy tự tạo `.venv` và cài thư viện. Khi terminal hỏi khóa Gemini API, dán khóa rồi nhấn Enter. Bạn cũng có thể nhấn Enter để bỏ qua khóa nếu chỉ nhập tay và xem báo cáo. Ký tự được ẩn khi nhập, và khóa được lưu trong `.env` để dùng lại. Nếu cần đổi khóa, chỉnh `GEMINI_API_KEY` trong `.env` rồi khởi động lại.
 
 Các lần sau dùng cùng cách mở ứng dụng. Thư viện được kiểm tra lại khi `requirements.txt` thay đổi hoặc lần cài trước chưa hoàn tất.
 
-Nếu trình duyệt chưa tự mở, truy cập địa chỉ hiển thị trong terminal. Để dừng ứng dụng, nhấn Ctrl+C trong terminal.
+Mở ứng dụng trên chính máy tính đang chạy trình khởi chạy. Nếu trình duyệt chưa tự mở, truy cập địa chỉ hiển thị trong terminal, thường là `http://127.0.0.1:8501`. Để dừng ứng dụng, nhấn Ctrl+C trong terminal.
 
 ## Sử dụng
 
-1. Mở **Nhập hóa đơn** và chọn tối đa 5 ảnh PNG, JPG hoặc JPEG mỗi lượt. Bấm nút trích xuất để tạo bản nháp. Ứng dụng phát hiện ảnh trùng dựa trên nội dung tệp.
+**Tự nhập khoản chi.** Vào **Nhập hóa đơn → Tự tạo hóa đơn**, điền tổng tiền, chọn danh mục và bổ sung cửa hàng hoặc ngày thanh toán nếu nhớ. Bấm **Lưu hóa đơn** để ghi khoản chi vào sổ và các báo cáo.
+
+**Nhập từ ảnh**
+
+1. Mở **Nhập hóa đơn → Từ ảnh hóa đơn** và chọn tối đa 5 ảnh PNG, JPG hoặc JPEG mỗi lượt. Bấm nút trích xuất để tạo bản nháp. Ứng dụng phát hiện ảnh trùng dựa trên nội dung tệp.
 2. Đối chiếu tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và các mặt hàng với ảnh gốc. Nhập ngày theo dạng `YYYY-MM-DD` hoặc để trống nếu chưa xác định được. Tổng tiền phải là số nguyên VND không âm.
 3. Bấm **Xác nhận và lưu** cho từng hóa đơn. Sau khi lưu thành công, hóa đơn xuất hiện trong sổ chi tiêu.
-4. Dùng thanh bên để mở báo cáo. **Chi tiêu theo tháng** so sánh các tháng và xem chi theo ngày. **Chi tiêu theo danh mục** hiển thị số tiền và tỷ trọng. **Chi tiết hóa đơn** hỗ trợ lọc theo khoảng ngày hoặc tên cửa hàng và xem danh sách mặt hàng.
+
+### Xem báo cáo
+
+Dùng thanh bên để mở báo cáo sau khi lưu khoản chi. **Chi tiêu theo tháng** so sánh các tháng và xem chi theo ngày. **Chi tiêu theo danh mục** hiển thị số tiền và tỷ trọng. **Chi tiết hóa đơn** hỗ trợ lọc theo khoảng ngày hoặc tên cửa hàng và xem danh sách mặt hàng.
 
 Hóa đơn thiếu ngày có thể tra cứu trong **Chi tiết hóa đơn** và vẫn được tính trong báo cáo danh mục khi chọn **Mọi thời điểm**. Các báo cáo theo thời gian dùng ngày thanh toán hợp lệ.
 
@@ -39,11 +46,11 @@ Hóa đơn thiếu ngày có thể tra cứu trong **Chi tiết hóa đơn** và
 | Đường dẫn                                                                              | Trách nhiệm                                                                                               |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [`Chay ung dung.bat`](Chay%20ung%20dung.bat), [`start.py`](start.py) | Lối tắt Windows và trình khởi chạy dùng chung cho cả ba hệ                                                          |
-| [`app.py`](app.py)                                                                     | Điểm khởi chạy Streamlit, kết nối giao diện với phần trích xuất và lưu trữ                                |
+| [`app.py`](app.py)                                                                     | Điểm khởi chạy Streamlit                                |
 | [`expense_tracker/extraction.py`](expense_tracker/extraction.py)                       | Đọc ảnh, gọi Gemini và ghép kết quả với từng ảnh                                                          |
 | [`expense_tracker/invoice.py`](expense_tracker/invoice.py)                             | Danh mục và quy tắc chuẩn hóa ngày, số tiền, bản nháp                                                     |
 | [`expense_tracker/storage.py`](expense_tracker/storage.py)                             | Đọc và ghi CSV, kiểm tra ảnh đã lưu                                                                       |
-| [`expense_tracker/ui/`](expense_tracker/ui/)                                           | `shell.py` quản lý điều hướng, `intake.py` phụ trách nhập và duyệt hóa đơn, `reports.py` hiển thị báo cáo |
+| [`expense_tracker/ui/`](expense_tracker/ui/)                                           | `shell.py` quản lý điều hướng, `intake.py` phụ trách nhập tay và nhập từ ảnh, `reports.py` hiển thị báo cáo |
 | [`assets/`](assets/)                                                                   | CSS, ảnh nền và ảnh mẫu để kiểm tra trích xuất                                                            |
 | [`requirements.txt`](requirements.txt), [`.env.example`](.env.example)                 | Danh sách thư viện và mẫu cấu hình môi trường                                                             |
 
