@@ -1,0 +1,222 @@
+import json
+from html import escape
+
+import pandas as pd
+import streamlit as st
+
+from expense_tracker import storage
+from expense_tracker.invoice import parse_vnd
+
+
+def money(amount):
+    return f"{amount:,.0f}".replace(",", ".") + " đ"
+
+
+def expenses():
+    frame = storage.load_expenses()
+    frame["ten_cua_hang"] = frame["ten_cua_hang"].fillna("").astype(str)
+    frame["danh_muc"] = frame["danh_muc"].fillna("Khác").astype(str)
+    frame["ngay"] = pd.to_datetime(frame["ngay_thanh_toan"], errors="coerce", format="mixed").dt.normalize()
+    frame["thang"] = frame["ngay"].dt.to_period("M")
+    return frame
+
+
+def heading(title, description):
+    st.html(f'<div class="report-heading"><h1>{title}</h1><p>{description}</p></div>')
+
+
+def chart(frame, label, title, mark):
+    frame = frame.assign(tien=frame["tong_tien"].map(money))
+    st.vega_lite_chart(frame, {
+        "height": 240,
+        "background": "transparent",
+        "mark": {"type": mark, "color": "#398568", **(
+            {"cornerRadiusTopLeft": 6, "cornerRadiusTopRight": 6, "size": 28}
+            if mark == "bar" else {"point": True}
+        )},
+        "encoding": {
+            "x": {"field": label, "type": "ordinal", "sort": "ascending",
+                  "axis": {"title": None, "labelAngle": 0, "labelOverlap": True}},
+            "y": {"field": "tong_tien", "type": "quantitative",
+                  "axis": {"title": "VND", "format": "~s", "tickCount": 4}},
+            "tooltip": [{"field": label, "title": title}, {"field": "tien", "title": "Tổng chi"}],
+        },
+    }, width="stretch")
+
+
+def monthly():
+    heading("Chi tiêu theo tháng", "So sánh các tháng và xem thời điểm phát sinh chi tiêu trong tháng đã chọn.")
+    frame = expenses()
+    dated = frame.dropna(subset=["thang"])
+    if dated.empty:
+        st.info("Chưa có hóa đơn có ngày thanh toán.")
+        return
+
+    months = pd.period_range(dated["thang"].min(), dated["thang"].max(), freq="M")
+    year_filter, month_filter = st.columns(2)
+    year = year_filter.selectbox("Năm", sorted({month.year for month in months}, reverse=True))
+    options = [month for month in reversed(months) if month.year == year]
+    month = month_filter.selectbox("Tháng xem chi tiết", options, format_func=lambda value: value.strftime("%m/%Y"))
+    selected = dated[dated["thang"].eq(month)]
+    total, count, average = st.columns(3)
+    total.metric("Tổng chi trong tháng", money(selected["tong_tien"].sum()))
+    count.metric("Hóa đơn trong tháng", len(selected))
+    average.metric("Trung bình mỗi hóa đơn", money(selected["tong_tien"].mean()) if len(selected) else "—")
+
+    with st.container(key="report"):
+        st.markdown(f"## So sánh các tháng trong năm {year}")
+        totals = dated.groupby("thang")["tong_tien"].sum().reindex(options, fill_value=0).reset_index()
+        totals["nhan"] = totals["thang"].dt.strftime("%m/%Y")
+        chart(totals[["nhan", "tong_tien"]], "nhan", "Tháng", "bar")
+        with st.expander(f"Chi tiêu theo ngày trong tháng {month.strftime('%m/%Y')}"):
+            if selected.empty:
+                st.info("Tháng này chưa có hóa đơn.")
+            else:
+                days = pd.date_range(month.start_time, month.end_time.normalize())
+                daily = selected.groupby("ngay")["tong_tien"].sum().reindex(days, fill_value=0)
+                daily = daily.rename_axis("ngay").reset_index()
+                daily["nhan"] = daily["ngay"].dt.strftime("%d/%m")
+                chart(daily[["nhan", "tong_tien"]], "nhan", "Ngày", "line")
+
+    missing = frame["ngay"].isna().sum()
+    if missing:
+        st.caption(f"{missing} hóa đơn chưa có ngày xuất hiện trong Chi tiết hóa đơn và thống kê danh mục mọi thời điểm.")
+
+
+def categories():
+    heading("Chi tiêu theo danh mục", "Xem khoản chi nào chiếm phần lớn trong sổ.")
+    frame = expenses()
+    months = sorted(frame["thang"].dropna().unique(), reverse=True)
+    month = st.selectbox("Kỳ báo cáo", [None, *months],
+                         format_func=lambda value: "Mọi thời điểm" if value is None else value.strftime("%m/%Y"))
+    selected = frame if month is None else frame[frame["thang"].eq(month)]
+    totals = selected.groupby("danh_muc")["tong_tien"].sum().sort_values(ascending=False)
+    totals = totals[totals > 0]
+    total = totals.sum()
+    st.metric("Tổng chi trong kỳ", money(selected["tong_tien"].sum()))
+    if not total:
+        st.info("Kỳ này chưa có khoản chi để hiển thị.")
+        return
+
+    rows = []
+    for category, amount in totals.items():
+        percentage = amount / total * 100
+        label = f"{percentage:.1f}".replace(".", ",")
+        rows.append(f"""
+            <li>
+              <div class="category-line"><strong>{escape(category)}</strong>
+                <span>{money(amount)} · {label}%</span></div>
+              <div class="category-track" aria-hidden="true">
+                <div class="category-fill" style="width:{percentage:.4f}%"></div></div>
+            </li>
+        """)
+    with st.container(key="report"):
+        st.markdown("## Phân bổ theo danh mục")
+        circle, ranking = st.tabs([":material/donut_large: Biểu đồ tròn", ":material/bar_chart: Thống kê"])
+        with circle:
+            data = totals.rename("amount").reset_index()
+            data["money"] = data["amount"].map(money)
+            data["label"] = [
+                f"{name} · {amount / total:.1%}".replace(".", ",")
+                for name, amount in totals.items()
+            ]
+            center_color = "#f4f2e8" if st.context.theme.type == "dark" else "#172c25"
+            arc_encoding = {
+                "theta": {"field": "amount", "type": "quantitative", "stack": True},
+                "order": {"field": "amount", "type": "quantitative", "sort": "descending"},
+            }
+            arc = {"type": "arc", "innerRadius": 67, "outerRadius": 110,
+                   "cornerRadius": 5, "padAngle": 0.02}
+            st.vega_lite_chart(data, {
+                "height": 440,
+                "background": "transparent",
+                "layer": [
+                    {
+                        "mark": {**arc, "color": "#0a2117", "opacity": 0.5},
+                        "encoding": {**arc_encoding, "y": {"value": {"expr": "height / 2 + 7"}}},
+                    },
+                    {
+                        "mark": arc,
+                        "encoding": {
+                            **arc_encoding,
+                            "color": {
+                                "field": "label", "type": "nominal", "sort": data["label"].tolist(),
+                                "scale": {"range": ["#62c4a1", "#f2b66f", "#79aede", "#e990a0",
+                                                    "#a6b86e", "#d09c76", "#82bec4", "#a6aaa3"]},
+                                "legend": {"title": None, "orient": "bottom", "columns": 1,
+                                           "labelLimit": 230, "rowPadding": 5},
+                            },
+                            "tooltip": [{"field": "label", "title": "Danh mục"},
+                                        {"field": "money", "title": "Tổng chi"}],
+                        },
+                    },
+                    {
+                        "data": {"values": [{}]},
+                        "mark": {"type": "text", "text": "Tổng chi", "color": center_color, "dy": -12, "fontSize": 12},
+                    },
+                    {
+                        "data": {"values": [{}]},
+                        "mark": {"type": "text", "text": money(total), "color": center_color, "dy": 10,
+                                 "fontSize": 15, "fontWeight": "bold", "limit": 126},
+                    },
+                ],
+            }, width="stretch")
+        with ranking:
+            st.html(f'<ul class="category-list">{"".join(rows)}</ul>')
+
+
+def invoices():
+    heading("Chi tiết hóa đơn", "Chọn khoảng ngày hoặc tìm theo tên cửa hàng. Mở hóa đơn để xem các mặt hàng.")
+    frame = expenses()
+    mode = st.radio("Tra cứu theo ngày", ["Tất cả", "Khoảng ngày", "Chưa có ngày"], horizontal=True)
+    if mode == "Khoảng ngày":
+        dated = frame.dropna(subset=["ngay"])
+        if dated.empty:
+            st.info("Chưa có hóa đơn có ngày thanh toán.")
+            return
+        first, last = dated["ngay"].min().date(), dated["ngay"].max().date()
+        period = st.date_input("Từ ngày – đến ngày", (first, last), min_value=first, max_value=last,
+                               format="DD/MM/YYYY")
+        if len(period) != 2:
+            st.info("Chọn ngày bắt đầu và ngày kết thúc.")
+            return
+        frame = dated[dated["ngay"].dt.date.between(*period)]
+    if mode == "Chưa có ngày":
+        frame = frame[frame["ngay"].isna()]
+    search = st.text_input("Tên cửa hàng", placeholder="Ví dụ · Nhà sách").strip()
+    if search:
+        frame = frame[frame["ten_cua_hang"].fillna("").str.casefold().str.contains(search.casefold(), regex=False)]
+
+    count, total = st.columns(2)
+    count.metric("Hóa đơn tìm thấy", len(frame))
+    total.metric("Tổng tiền", money(frame["tong_tien"].sum()))
+    if frame.empty:
+        st.info("Không tìm thấy hóa đơn phù hợp.")
+        return
+
+    frame = frame.sort_values("ngay", ascending=False, na_position="last")
+    per_page = 8
+    with st.container(key="report"):
+        st.markdown("## Hóa đơn tìm thấy")
+        page_count = (len(frame) + per_page - 1) // per_page
+        page = st.selectbox("Trang kết quả", range(1, page_count + 1),
+                            format_func=lambda value: f"{value} / {page_count}") if page_count > 1 else 1
+        for row in frame.iloc[(page - 1) * per_page:page * per_page].itertuples():
+            date = row.ngay.strftime("%d/%m/%Y") if pd.notna(row.ngay) else "Chưa có ngày"
+            with st.expander(f"{row.ten_cua_hang or 'Chưa có tên'} · {money(row.tong_tien)}"):
+                st.caption(f"{date} · {row.danh_muc}")
+                try:
+                    items = json.loads(getattr(row, "danh_sach_mon", None) or "[]")
+                except (TypeError, ValueError):
+                    items = []
+                if isinstance(items, list):
+                    items = [item for item in items if isinstance(item, dict) and item.get("ten_mon")]
+                else:
+                    items = []
+                if not items:
+                    st.write("Hóa đơn chưa có danh sách mặt hàng.")
+                else:
+                    for item in items:
+                        amount = parse_vnd(item.get("gia"))
+                        price = money(amount) if amount is not None else "Chưa có giá"
+                        st.text(f'{item["ten_mon"]} · {price}')

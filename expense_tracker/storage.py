@@ -4,6 +4,7 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 
 import pandas as pd
+from expense_tracker.invoice import CATEGORIES, parse_payment_date, parse_vnd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -35,26 +36,18 @@ def load_expenses():
     return df
 
 
-def image_already_saved(image_hash):
-    return load_expenses()["image_hash"].eq(image_hash).any()
-
-
-def _to_int(value):
-    """Chuyển số tiền về số nguyên. Chấp nhận cả '65.000' và 65000."""
-    if isinstance(value, (int, float)):
-        return int(value)
-    digits = "".join(ch for ch in str(value) if ch.isdigit())
-    return int(digits) if digits else 0
-
-
 def _clean_record(record):
     """Làm sạch một hóa đơn trước khi ghi vào CSV."""
     danh_sach = record.get("danh_sach_mon") or []
+    total = parse_vnd(record.get("tong_tien"))
+    if total is None:
+        raise ValueError("Tổng tiền phải là số nguyên VND không âm.")
+    category = str(record.get("danh_muc") or "Khác").strip()
     return {
-        "ngay_thanh_toan": str(record.get("ngay_thanh_toan") or "").strip(),
+        "ngay_thanh_toan": parse_payment_date(record.get("ngay_thanh_toan")),
         "ten_cua_hang": str(record.get("ten_cua_hang") or "").strip(),
-        "tong_tien": _to_int(record.get("tong_tien") or 0),
-        "danh_muc": str(record.get("danh_muc") or "Khác").strip(),
+        "tong_tien": total,
+        "danh_muc": category if category in CATEGORIES else "Khác",
         "danh_sach_mon": json.dumps(danh_sach, ensure_ascii=False),
         "image_hash": record.get("image_hash") or "",
     }

@@ -1,253 +1,67 @@
 # AI Expense Parser & Tracker
 
-Ứng dụng web giúp ghi chép chi tiêu tự động từ ảnh hóa đơn. Người dùng tải ảnh hoặc chụp hóa đơn, AI (Google Gemini) đọc và trích xuất thông tin, người dùng kiểm tra và sửa nếu cần, sau đó dữ liệu được lưu vào file CSV trên máy để thống kê trên Dashboard.
+Ứng dụng quản lý chi tiêu chạy trên máy tính và mở trong trình duyệt. Bạn có thể tự nhập khoản chi hoặc dùng Gemini để đọc ảnh hóa đơn rồi kiểm tra bản nháp trước khi lưu vào sổ CSV. Các báo cáo giúp theo dõi chi tiêu theo thời gian, so sánh danh mục và tra cứu từng hóa đơn.
 
-> Dự án học tập của **Nhóm 18** – Học phần Trí tuệ nhân tạo (CS2046), Track 1.1 (Application). Chạy cục bộ trên máy cá nhân, không phải sản phẩm thương mại.
+Dự án của Nhóm 18 cho học phần Trí tuệ nhân tạo (CS2046), Track 1.1 (Application).
 
----
+## Cài đặt và chạy
 
-## Tính năng
+Cài Python 3 trước khi bắt đầu. Dự án đã được kiểm tra với Python 3.13. Cần Internet để cài thư viện lần đầu. Khóa Gemini API và kết nối Internet chỉ cần cho chức năng đọc ảnh sau khi cài xong. Clone dự án bằng Git hoặc tải ZIP từ GitHub rồi giải nén.
 
-- Tải ảnh hóa đơn từ máy hoặc chụp trực tiếp bằng camera.
-- Trích xuất tự động: tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và danh sách món kèm giá.
-- Bảng kiểm duyệt cho phép sửa từng trường và từng món trước khi lưu.
-- Lưu lịch sử chi tiêu vào `data/database.csv` trên máy của bạn.
-- Dashboard thống kê theo tháng, theo ngày và theo danh mục.
+### Mở ứng dụng
 
-## Công nghệ sử dụng
+- **Windows.** Bấm đúp [`Chay ung dung.bat`](Chay%20ung%20dung.bat). Nếu đang dùng terminal tại thư mục dự án, bạn cũng có thể chạy `python start.py`.
+- **macOS và Linux.** Mở terminal tại thư mục dự án rồi chạy `python3 start.py`. Nếu Python báo thiếu `venv` hoặc `ensurepip`, cài thành phần hỗ trợ môi trường ảo của bản phân phối rồi chạy lại.
 
-| Thành phần | Công nghệ |
-| :--- | :--- |
-| Ngôn ngữ | Python 3.10 trở lên |
-| Giao diện | Streamlit |
-| Mô hình AI | Gemini (Google AI), truy cập qua `google-genai` |
-| Dữ liệu | pandas, CSV |
-| Xử lý ảnh | Pillow |
-| Cấu hình | python-dotenv |
+Lần đầu, trình khởi chạy tự tạo `.venv` và cài thư viện. Khi terminal hỏi khóa Gemini API, dán khóa rồi nhấn Enter. Bạn cũng có thể nhấn Enter để bỏ qua khóa nếu chỉ nhập tay và xem báo cáo. Ký tự được ẩn khi nhập, và khóa được lưu trong `.env` để dùng lại. Nếu cần đổi khóa, chỉnh `GEMINI_API_KEY` trong `.env` rồi khởi động lại.
 
----
+Các lần sau dùng cùng cách mở ứng dụng. Thư viện được kiểm tra lại khi `requirements.txt` thay đổi hoặc lần cài trước chưa hoàn tất.
 
-## 1. Yêu cầu trước khi cài đặt
+Mở ứng dụng trên chính máy tính đang chạy trình khởi chạy. Nếu trình duyệt chưa tự mở, truy cập địa chỉ hiển thị trong terminal, thường là `http://127.0.0.1:8501`. Để dừng ứng dụng, nhấn Ctrl+C trong terminal.
 
-1. **Python 3.10 trở lên.** Kiểm tra bằng lệnh `python --version`. Tải tại [python.org](https://www.python.org/downloads/). Trên Windows, khi cài nhớ tick ô **Add python.exe to PATH**.
-2. **Git.** Tải tại [git-scm.com](https://git-scm.com/downloads).
-3. **Khóa API Gemini (miễn phí).** Vào [Google AI Studio](https://aistudio.google.com/apikey), đăng nhập bằng tài khoản Google, bấm **Create API key** và sao chép khóa.
+## Sử dụng
 
-> Khóa API là thông tin cá nhân. Không chia sẻ, không đưa lên GitHub. Gói miễn phí có giới hạn số lượt gọi mỗi phút và mỗi ngày, và giới hạn này có thể thay đổi theo thời gian của Google.
+**Tự nhập khoản chi.** Vào **Nhập hóa đơn → Tự tạo hóa đơn**, điền tổng tiền, chọn danh mục và bổ sung cửa hàng hoặc ngày thanh toán nếu nhớ. Bấm **Lưu hóa đơn** để ghi khoản chi vào sổ và các báo cáo.
 
----
+**Nhập từ ảnh**
 
-## 2. Tải mã nguồn
+1. Mở **Nhập hóa đơn → Từ ảnh hóa đơn** và chọn tối đa 5 ảnh PNG, JPG hoặc JPEG mỗi lượt. Bấm nút trích xuất để tạo bản nháp. Ứng dụng phát hiện ảnh trùng dựa trên nội dung tệp.
+2. Đối chiếu tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và các mặt hàng với ảnh gốc. Nhập ngày theo dạng `YYYY-MM-DD` hoặc để trống nếu chưa xác định được. Tổng tiền phải là số nguyên VND không âm.
+3. Bấm **Xác nhận và lưu** cho từng hóa đơn. Sau khi lưu thành công, hóa đơn xuất hiện trong sổ chi tiêu.
 
-Mở terminal (PowerShell trên Windows, Terminal trên macOS/Linux) và chạy:
+### Xem báo cáo
 
-```bash
-git clone https://github.com/<tên-tài-khoản>/AI-Expense-Parser-Tracker.git
-cd AI-Expense-Parser-Tracker
-```
+Dùng thanh bên để mở báo cáo sau khi lưu khoản chi. **Chi tiêu theo tháng** so sánh các tháng và xem chi theo ngày. **Chi tiêu theo danh mục** hiển thị số tiền và tỷ trọng. **Chi tiết hóa đơn** hỗ trợ lọc theo khoảng ngày hoặc tên cửa hàng và xem danh sách mặt hàng.
 
-Thay `<tên-tài-khoản>` bằng tên tài khoản GitHub của nhóm.
+Hóa đơn thiếu ngày có thể tra cứu trong **Chi tiết hóa đơn** và vẫn được tính trong báo cáo danh mục khi chọn **Mọi thời điểm**. Các báo cáo theo thời gian dùng ngày thanh toán hợp lệ.
 
----
+## Vận hành và dữ liệu
 
-## 3. Tạo môi trường ảo
+- **Trích xuất.** Ứng dụng gửi ảnh đến Gemini khi người dùng yêu cầu đọc hóa đơn. Dùng ảnh đã che thông tin cá nhân khi thử nghiệm hoặc trình diễn.
+- **Lưu trữ.** Sổ được tạo tự động tại `data/database.csv` khi ứng dụng đọc dữ liệu lần đầu. Các báo cáo đọc từ CSV và có thể xem dữ liệu đã lưu mà không cần gọi Gemini. Mỗi bản cài đặt sử dụng sổ CSV trên máy chạy Streamlit.
+- **Sao lưu.** Dừng ứng dụng rồi sao chép `data/database.csv` sang nơi lưu trữ riêng. Để khôi phục, đặt bản sao vào đường dẫn này trước khi chạy lại. Giữ CSV và `.env` ngoài Git.
 
-Môi trường ảo giữ thư viện của dự án tách khỏi Python chung của máy.
+## Cấu trúc mã nguồn
 
-**Windows (PowerShell):**
+| Đường dẫn                                                                              | Trách nhiệm                                                                                               |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`Chay ung dung.bat`](Chay%20ung%20dung.bat), [`start.py`](start.py) | Lối tắt Windows và trình khởi chạy dùng chung cho cả ba hệ                                                          |
+| [`app.py`](app.py)                                                                     | Điểm khởi chạy Streamlit                                |
+| [`expense_tracker/extraction.py`](expense_tracker/extraction.py)                       | Đọc ảnh, gọi Gemini và ghép kết quả với từng ảnh                                                          |
+| [`expense_tracker/invoice.py`](expense_tracker/invoice.py)                             | Danh mục và quy tắc chuẩn hóa ngày, số tiền, bản nháp                                                     |
+| [`expense_tracker/storage.py`](expense_tracker/storage.py)                             | Đọc và ghi CSV, kiểm tra ảnh đã lưu                                                                       |
+| [`expense_tracker/ui/`](expense_tracker/ui/)                                           | `shell.py` quản lý điều hướng, `intake.py` phụ trách nhập tay và nhập từ ảnh, `reports.py` hiển thị báo cáo |
+| [`assets/`](assets/)                                                                   | CSS, ảnh nền và ảnh mẫu để kiểm tra trích xuất                                                            |
+| [`requirements.txt`](requirements.txt), [`.env.example`](.env.example)                 | Danh sách thư viện và mẫu cấu hình môi trường                                                             |
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
+## Xử lý sự cố
 
-**macOS / Linux:**
+| Hiện tượng                                      | Cách kiểm tra                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Windows báo không tìm thấy Python               | Cài Python 3 và bật tùy chọn thêm Python vào PATH khi cài, sau đó bấm đúp lại tệp `.bat`.                                      |
+| Cài thư viện thất bại                           | Kiểm tra kết nối Internet rồi chạy lại. Nếu môi trường `.venv` bị hỏng, đổi tên thư mục đó rồi chạy lại để tạo môi trường mới. |
+| Ứng dụng báo thiếu khóa hoặc không đọc được ảnh | Kiểm tra `GEMINI_API_KEY`, kết nối mạng và lỗi Gemini hiển thị. Thử lại với một ảnh rõ nét.                                    |
+| Có bản nháp nhưng chưa lưu được                 | Kiểm tra ngày và tổng tiền. Nếu CSV đang mở trong Excel, đóng tệp rồi thử lại.                                                 |
+| Hóa đơn đã lưu chưa xuất hiện trong báo cáo     | Kiểm tra kỳ báo cáo và bộ lọc. Với hóa đơn thiếu ngày, mở mục **Chưa có ngày** trong **Chi tiết hóa đơn**.                     |
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Khi kích hoạt thành công, đầu dòng lệnh có chữ `(.venv)`.
-
-> Nếu PowerShell báo lỗi về *execution policy*, chạy một lần lệnh sau rồi kích hoạt lại:
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
-
----
-
-## 4. Cài thư viện
-
-Cài đặt bằng đúng Python của `.venv`:
-
-**Windows:**
-
-```powershell
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-**macOS / Linux:**
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-Đợi đến khi thấy dòng `Successfully installed ...`.
-
----
-
-## 5. Cấu hình khóa API
-
-Tạo file `.env` từ file mẫu:
-
-**Windows:**
-
-```powershell
-copy .env.example .env
-```
-
-**macOS / Linux:**
-
-```bash
-cp .env.example .env
-```
-
-Mở file `.env` và thay phần giá trị bằng khóa của bạn:
-
-```
-GEMINI_API_KEY=dán_khóa_của_bạn_vào_đây
-```
-
-Lưu ý:
-- Không có khoảng trắng quanh dấu `=`.
-- Không đặt trong dấu ngoặc kép.
-- File `.env` nằm ở thư mục gốc của dự án, ngang hàng với `app.py`.
-
----
-
-## 6. Kiểm tra AI hoạt động
-
-Chạy thử bộ trích xuất trên ảnh mẫu:
-
-**Windows:**
-
-```powershell
-.venv\Scripts\python.exe utils\ai_core.py
-```
-
-**macOS / Linux:**
-
-```bash
-python utils/ai_core.py
-```
-
-Nếu thành công, terminal in ra thông tin hóa đơn dạng JSON và tổng tiền. Nếu báo `Chưa có GEMINI_API_KEY`, quay lại bước 5.
-
----
-
-## 7. Chạy ứng dụng
-
-**Windows:**
-
-```powershell
-.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-**macOS / Linux:**
-
-```bash
-python -m streamlit run app.py
-```
-
-Trình duyệt sẽ tự mở `http://localhost:8501`. Nếu không tự mở, sao chép địa chỉ này vào trình duyệt.
-
-Để dừng ứng dụng, quay lại terminal và nhấn `Ctrl + C`.
-
-### Cách sử dụng
-
-1. Ở trang **Nhập hóa đơn**, chọn một ảnh hóa đơn (PNG, JPG, JPEG).
-2. Bấm **Trích xuất bằng AI** và đợi kết quả.
-3. Kiểm tra và sửa thông tin trong form. Có thể thêm, sửa hoặc xóa dòng món hàng.
-4. Bấm **Xác nhận và lưu**. Hóa đơn được ghi vào sổ.
-5. Chuyển sang trang **Dashboard** để xem thống kê. Dashboard tự cập nhật khi có hóa đơn mới.
-
-Nhập từng hóa đơn một. Muốn nhập ảnh khác, chọn ảnh mới và bấm trích xuất lại.
-
----
-
-## 8. Dữ liệu được lưu ở đâu
-
-- Lịch sử chi tiêu nằm trong `data/database.csv`, được tạo tự động ở lần chạy đầu tiên.
-- Dữ liệu nằm trên máy bạn và không được gửi đi đâu, ngoài ảnh được gửi đến API Gemini để trích xuất.
-- Đóng trình duyệt không làm mất dữ liệu đã xác nhận. Thay đổi chưa bấm xác nhận sẽ mất khi làm mới trang.
-- Để sao lưu, sao chép file `data/database.csv` ra nơi khác. Để bắt đầu lại từ đầu, xóa file này, lần chạy sau sẽ tạo sổ trắng.
-
-Có thể mở `database.csv` bằng Excel để xem. Đóng Excel trước khi lưu trong ứng dụng, vì Windows khóa file đang mở.
-
----
-
-## 9. Đánh giá độ chính xác (tùy chọn)
-
-Dự án có script so sánh AI với phương pháp truyền thống (Tesseract + regex) trên bộ ảnh đánh giá. Để chạy, cần:
-
-1. Cài Tesseract OCR, chọn gói ngôn ngữ tiếng Việt khi cài.
-2. Đặt ảnh đánh giá vào `assets/test_images/` và tạo file nhãn `labels.json` cùng thư mục.
-3. Chạy:
-
-```bash
-python evaluate.py
-```
-
-Kết quả nằm trong thư mục `results/`. Thư mục này và bộ ảnh đánh giá không được đưa lên GitHub.
-
----
-
-## 10. Xử lý lỗi thường gặp
-
-| Triệu chứng | Nguyên nhân | Cách sửa |
-| :--- | :--- | :--- |
-| `No module named 'streamlit'` | Cài thư viện vào Python chung, hoặc chưa kích hoạt `.venv` | Dùng `.venv\Scripts\python.exe -m pip install -r requirements.txt` rồi chạy app bằng `.venv\Scripts\python.exe -m streamlit run app.py` |
-| `Chưa có GEMINI_API_KEY` | Thiếu file `.env` hoặc sai nội dung | Kiểm tra file `.env` nằm ở thư mục gốc, đúng định dạng ở bước 5 |
-| Báo lỗi `429` hoặc `quota` | Hết lượt gọi miễn phí | Chờ vài phút rồi thử lại |
-| Báo `JSON không hợp lệ` | AI trả về sai định dạng | Thử lại với ảnh rõ hơn, hoặc sửa tay trong bảng |
-| `PermissionError` khi lưu | `database.csv` đang mở trong Excel | Đóng Excel rồi bấm lưu lại |
-| Trang trắng hoặc không mở được | Cổng 8501 đang bị chiếm | Chạy `python -m streamlit run app.py --server.port 8502` |
-| Tiếng Việt bị lỗi trong Excel | Mở file bằng mã hóa sai | Mở bằng Excel qua chức năng **Data > From Text/CSV**, chọn UTF-8 |
-| `ModuleNotFoundError: No module named 'utils'` | Chạy lệnh từ sai thư mục | Đứng ở thư mục gốc `AI-Expense-Parser-Tracker` rồi chạy lại |
-
----
-
-## Cấu trúc dự án
-
-```
-AI-Expense-Parser-Tracker/
-├── app.py                 # Trang chính: nhập và kiểm tra hóa đơn
-├── pages/
-│   └── 1_Dashboard.py     # Trang thống kê chi tiêu
-├── utils/
-│   ├── ai_core.py         # Gọi Gemini, trả về dữ liệu hóa đơn dạng dict
-│   ├── data_core.py       # Đọc và ghi sổ chi tiêu (CSV)
-│   └── baseline_ocr.py    # Phương pháp đối chứng: Tesseract + regex
-├── evaluate.py            # Đánh giá độ chính xác trên bộ ảnh
-├── assets/                # Ảnh mẫu và bộ ảnh đánh giá
-├── data/                  # Sổ chi tiêu (tự tạo, không đưa lên GitHub)
-├── .env.example           # Mẫu cấu hình khóa API
-├── requirements.txt       # Danh sách thư viện
-└── README.md
-```
-
----
-
-## Lưu ý bảo mật
-
-- Không đưa file `.env`, thư mục `data/` và `results/` lên GitHub. Các mục này đã được liệt kê trong `.gitignore`.
-- Trước khi chụp màn hình hoặc quay demo, che các thông tin cá nhân trên hóa đơn như số điện thoại, số thẻ, địa chỉ.
-- Nếu khóa API bị lộ, vào Google AI Studio để xóa khóa cũ và tạo khóa mới.
-
----
-
-## Giấy phép và thông tin nhóm
-
-Dự án phục vụ mục đích học tập trong học phần Trí tuệ nhân tạo.
-
-**Nhóm 18**
-- Thành viên: [điền họ tên và MSSV]
+Để kiểm tra riêng kết nối và khả năng đọc ảnh mà không ghi vào sổ, chạy `.venv\Scripts\python.exe -m expense_tracker.extraction` trên Windows hoặc `.venv/bin/python -m expense_tracker.extraction` trên macOS và Linux. Lệnh gửi ảnh mẫu đi kèm tới Gemini và in kết quả trong terminal.

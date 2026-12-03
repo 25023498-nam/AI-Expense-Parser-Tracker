@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from PIL import Image
+from expense_tracker.invoice import CATEGORIES, normalize_draft
 
 # Đường dẫn tuyệt đối đến thư mục gốc dự án (file này nằm trong utils/)
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,8 +30,7 @@ Quy tắc:
 5. "tong_tien" là số tiền cuối cùng khách hàng phải trả hoặc đã trả.
 6. Các giá tiền phải là số, không chứa dấu chấm phân cách, ký hiệu tiền tệ hoặc chữ.
 7. "danh_muc" chỉ nhận một trong các giá trị:
-   "Ăn uống", "Mua sắm", "Di chuyển", "Hóa đơn & tiện ích",
-   "Y tế", "Giáo dục", "Giải trí", "Khác".
+   {categories}.
 8. Với hóa đơn dịch vụ không có danh sách món, hãy tạo một mục mô tả dịch vụ.
    Ví dụ: "Tiền điện tháng 10/2026", "Cước Internet tháng 10/2026".
 9. Không được tự tạo thông tin không xuất hiện hoặc không thể suy ra chắc chắn từ ảnh.
@@ -39,16 +39,16 @@ Cấu trúc JSON:
 {
   "ten_cua_hang": "Tên cửa hàng hoặc đơn vị cung cấp dịch vụ",
   "ngay_thanh_toan": "YYYY-MM-DD hoặc null",
-  "tong_tien": 0,
+  "tong_tien": 65000,
   "danh_muc": "Một trong các danh mục quy định",
   "danh_sach_mon": [
     {
       "ten_mon": "Tên mặt hàng hoặc nội dung dịch vụ",
-      "gia": 0
+      "gia": 65000
     }
   ]
 }
-"""
+""".replace("{categories}", ", ".join(json.dumps(category, ensure_ascii=False) for category in CATEGORIES))
 
 
 def get_client():
@@ -61,7 +61,10 @@ def get_client():
 def extract_invoice_data(image_path):
     """Đọc ảnh hóa đơn và trả về dict theo schema đã định nghĩa."""
     with Image.open(image_path) as image:
-        return _generate_json([image.convert("RGB"), PROMPT])
+        invoice = normalize_draft(_generate_json([image.convert("RGB"), PROMPT]))
+    if invoice is None:
+        raise ValueError("AI không trả về dữ liệu hóa đơn hợp lệ.")
+    return invoice
 
 
 def extract_invoice_batch(files):
@@ -105,8 +108,8 @@ def extract_invoice_batch(files):
             invoices.pop(image_id, None)
             continue
         seen.add(image_id)
-        invoice = result.get("invoice")
-        if isinstance(invoice, dict) and invoice:
+        invoice = normalize_draft(result.get("invoice"))
+        if invoice is not None:
             invoices[image_id] = invoice
     return invoices
 
@@ -131,7 +134,7 @@ def _generate_json(contents):
 
 # --- CHẠY TEST TRỰC TIẾP ---
 if __name__ == "__main__":
-    test_image = BASE_DIR / "assets" / "nghieng.png"
+    test_image = BASE_DIR / "assets" / "images" / "nghieng.png"
     print("Đang gửi ảnh lên Gemini API...")
     try:
         hoa_don = extract_invoice_data(test_image)
