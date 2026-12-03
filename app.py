@@ -229,8 +229,7 @@ if drafts:
         if image_hash in drafts:
             with st.container(border=True):
                 st.write(uploaded.name)
-                if multiple:
-                    st.image(uploaded.getvalue(), width=220)
+                st.image(uploaded.getvalue(), width=220)
                 review_invoice(image_hash, drafts[image_hash], drafts)
 
 # ---------- Chân trang ----------
