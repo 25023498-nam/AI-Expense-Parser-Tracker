@@ -29,6 +29,10 @@ Mở ứng dụng trên chính máy tính đang chạy trình khởi chạy. N�
 2. Đối chiếu tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và các mặt hàng với ảnh gốc. Nhập ngày theo dạng `YYYY-MM-DD` hoặc để trống nếu chưa xác định được. Tổng tiền phải là số nguyên VND không âm.
 3. Bấm **Xác nhận và lưu** cho từng hóa đơn. Sau khi lưu thành công, hóa đơn xuất hiện trong sổ chi tiêu.
 
+Khi duyệt ảnh, ứng dụng nhắc kiểm tra ngày, tổng tiền, giá món còn thiếu và chênh lệch giữa tổng các món với tổng hóa đơn.
+
+Trong **Chi tiết hóa đơn**, mở hóa đơn rồi bật **Sửa hoặc xóa** để sửa cửa hàng, ngày, tổng tiền và danh mục. Để xóa, đánh dấu xác nhận rồi bấm **Xóa hóa đơn**. Báo cáo dùng số liệu sau cập nhật.
+
 ### Xem báo cáo
 
 Dùng thanh bên để mở báo cáo sau khi lưu khoản chi. **Chi tiêu theo tháng** so sánh các tháng và xem chi theo ngày. **Chi tiêu theo danh mục** hiển thị số tiền và tỷ trọng. **Chi tiết hóa đơn** hỗ trợ lọc theo khoảng ngày hoặc tên cửa hàng và xem danh sách mặt hàng.
