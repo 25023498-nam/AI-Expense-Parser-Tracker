@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from expense_tracker import extraction, storage
-from expense_tracker.invoice import CATEGORIES, MAX_VND, parse_vnd
+from expense_tracker.invoice import CATEGORIES, MAX_VND, parse_payment_date, parse_vnd
 
 MAX_IMAGES_PER_REQUEST = 5
 DUPLICATE_MESSAGE = "Ảnh này đã được dùng cho một hóa đơn đã lưu."
@@ -41,6 +41,19 @@ def review_invoice(image_hash, draft, drafts):
         num_rows="dynamic",
         key=f"items_{image_hash}",
     )
+
+    if tong is None:
+        st.warning("Tổng tiền còn thiếu. Hãy đối chiếu với số tiền phải trả trên ảnh.")
+    try:
+        if parse_payment_date(ngay) is None:
+            st.caption("Ngày thanh toán còn trống. Hóa đơn sẽ chưa xuất hiện trong báo cáo tháng.")
+    except ValueError as error:
+        st.warning(f"Kiểm tra ngày thanh toán: {error}")
+    prices = items.loc[items["ten_mon"].fillna("").str.strip().ne(""), "gia"]
+    if prices.isna().any():
+        st.warning("Danh sách món có dòng thiếu giá. Hãy kiểm tra ảnh gốc.")
+    elif len(prices) and tong is not None and sum(map(int, prices)) != tong:
+        st.warning("Tổng giá các món khác tổng tiền hóa đơn. Hãy kiểm tra giảm giá, thuế hoặc phí trước khi lưu.")
 
     # ---------- Bước 3: kiểm tra và lưu ----------
     if st.button("Xác nhận và lưu", key=f"save_{image_hash}"):

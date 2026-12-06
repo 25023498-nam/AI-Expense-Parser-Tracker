@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from expense_tracker import storage
-from expense_tracker.invoice import parse_vnd
+from expense_tracker.invoice import CATEGORIES, parse_vnd
 
 
 def money(amount):
@@ -220,3 +220,28 @@ def invoices():
                         amount = parse_vnd(item.get("gia"))
                         price = money(amount) if amount is not None else "Chưa có giá"
                         st.text(f'{item["ten_mon"]} · {price}')
+
+                if st.toggle("Sửa hoặc xóa", key=f"manage_{row.invoice_id}"):
+                    manage_invoice(row)
+
+
+def manage_invoice(row):
+    with st.form(f"edit_{row.invoice_id}"):
+        name = st.text_input("Cửa hàng hoặc dịch vụ", value=row.ten_cua_hang)
+        day = st.text_input("Ngày thanh toán (YYYY-MM-DD)", value=row.ngay_thanh_toan or "")
+        amount = st.text_input("Tổng tiền (đ)", value=str(row.tong_tien))
+        category = st.selectbox("Danh mục", CATEGORIES,
+                                index=CATEGORIES.index(row.danh_muc) if row.danh_muc in CATEGORIES else 7)
+        save = st.form_submit_button("Lưu thay đổi")
+    confirmed = st.checkbox("Tôi muốn xóa hóa đơn này", key=f"confirm_{row.invoice_id}")
+    delete = st.button("Xóa hóa đơn", key=f"delete_{row.invoice_id}", disabled=not confirmed)
+    if save or delete:
+        try:
+            changes = dict(ten_cua_hang=name, ngay_thanh_toan=day, tong_tien=amount, danh_muc=category)
+            storage.change_invoice(row.invoice_id, None if delete else changes)
+        except ValueError as error:
+            st.error(str(error))
+        except OSError:
+            st.error("Không thể cập nhật sổ. Hãy đóng tệp CSV nếu đang mở và thử lại.")
+        else:
+            st.rerun()

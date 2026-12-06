@@ -1,4 +1,5 @@
 import json
+from uuid import uuid4
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
@@ -28,10 +29,7 @@ def ensure_database():
 def load_expenses():
     """Đọc toàn bộ lịch sử chi tiêu thành một bảng."""
     with DATABASE_LOCK:
-        ensure_database()
-        df = pd.read_csv(DB_PATH, encoding="utf-8-sig", dtype={"image_hash": str})
-    if "image_hash" not in df.columns:
-        df["image_hash"] = ""
+        df = _read_rows()
     df["tong_tien"] = pd.to_numeric(df["tong_tien"], errors="coerce").fillna(0)
     return df
 
@@ -57,18 +55,45 @@ def save_expense(record):
     """Kiểm tra trùng và lưu hóa đơn trong cùng một lần cập nhật CSV."""
     row = _clean_record(record)
     with DATABASE_LOCK:
-        ensure_database()
-        df = pd.read_csv(DB_PATH, dtype=str, keep_default_na=False, encoding="utf-8-sig")
-        if "image_hash" not in df.columns:
-            df["image_hash"] = ""
+        df = _read_rows()
+        row["invoice_id"] = uuid4().hex
         if row["image_hash"] and df["image_hash"].eq(row["image_hash"]).any():
             raise DuplicateImageError
 
-        updated = pd.concat([df, pd.DataFrame([row], columns=COLUMNS)], ignore_index=True)
-        with NamedTemporaryFile(dir=DB_PATH.parent, delete=False) as temporary:
-            temporary_path = Path(temporary.name)
-        try:
-            updated.to_csv(temporary_path, index=False, encoding="utf-8-sig")
-            temporary_path.replace(DB_PATH)
-        finally:
-            temporary_path.unlink(missing_ok=True)
+        updated = pd.concat([df, pd.DataFrame([row])], ignore_index=True)
+        _write_rows(updated)
+
+
+def _write_rows(updated):
+    with NamedTemporaryFile(dir=DB_PATH.parent, delete=False) as temporary:
+        temporary_path = Path(temporary.name)
+    try:
+        updated.to_csv(temporary_path, index=False, encoding="utf-8-sig")
+        temporary_path.replace(DB_PATH)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+def _read_rows():
+    ensure_database()
+    rows = pd.read_csv(DB_PATH, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    if "image_hash" not in rows:
+        rows["image_hash"] = ""
+    if "invoice_id" not in rows:
+        rows["invoice_id"] = [uuid4().hex for _ in rows.index]
+        _write_rows(rows)
+    return rows
+
+
+def change_invoice(invoice_id, changes=None):
+    with DATABASE_LOCK:
+        rows = _read_rows()
+        matches = rows["invoice_id"].eq(invoice_id)
+        if matches.sum() != 1:
+            raise ValueError("Không tìm thấy hóa đơn. Hãy tải lại trang.")
+        if changes is None:
+            rows = rows.loc[~matches]
+        else:
+            clean = _clean_record(changes)
+            for field in ("ten_cua_hang", "ngay_thanh_toan", "tong_tien", "danh_muc"):
+                rows.loc[matches, field] = str(clean[field] if clean[field] is not None else "")
+        _write_rows(rows)
