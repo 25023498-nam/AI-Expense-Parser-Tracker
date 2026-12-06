@@ -1,9 +1,10 @@
 :root {
   --paper: light-dark(#fffdf8, #202b26);
   --ground: light-dark(#f0efe6, #16201c);
-  --ink: light-dark(#172c25, #f4f2e8);
-  --muted: light-dark(#4c6157, #bdcfc3);
-  --line: light-dark(#d7dfd3, #455b50);
+  --ink: light-dark(#282727, #f5f1e9);
+  --muted: light-dark(#615d58, #c6c2bb);
+  --line: light-dark(#d6d0c7, #454850);
+  --amount: light-dark(#894322, #f4b88e);
   --brand: light-dark(#125a45, #a5dfbd);
   --soft: light-dark(#e3eee4, #2f473b);
 }
@@ -37,30 +38,42 @@
 .st-key-intake, .st-key-report {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 6px;
+  padding: clamp(1.1rem, 3vw, 2.5rem);
 }
 
-.st-key-intake { box-shadow: 0 12px 48px #122b2520; }
+.st-key-intake { border-top: 4px solid var(--brand); }
+.st-key-intake [data-testid="stForm"] { border: 0; padding: 0; }
+.ledger-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin-top: .5rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.ledger-count strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .st-key-intake [data-testid="stFileUploaderDropzone"] {
-  padding: 1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
   background: var(--soft);
   border: 1px dashed var(--brand);
-  border-radius: 10px;
+  border-radius: 5px;
 }
 .st-key-intake [data-testid="stFileUploaderDropzoneInstructions"] { color: var(--ink); }
 
 .stMainBlockContainer button[kind="primary"]:enabled { background: var(--brand); color: var(--paper); border-color: var(--brand); }
-.stMainBlockContainer button { min-height: 44px; transition: transform .16s ease, filter .16s ease; }
-.stMainBlockContainer button:hover:enabled { transform: translateY(-2px); filter: brightness(1.08); }
+.stMainBlockContainer :is(.stButton, .stFormSubmitButton) button { min-height: 44px; transition: filter .16s ease; }
+.stMainBlockContainer :is(.stButton, .stFormSubmitButton) button:hover:enabled { filter: brightness(1.08); }
 .stApp :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 
-.report-heading h1, .intake-heading h1 {
+.stMainBlockContainer :is(.report-heading, .intake-heading) h1 {
   font-family: "Segoe UI", Arial, sans-serif;
   letter-spacing: normal;
-  font-weight: 500;
-  font-size: clamp(2.1rem, 5vw, 4.2rem);
-  line-height: 1.08;
+  font-weight: 600;
+  font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+  line-height: 1.17;
   margin: 0;
   padding: .25rem 0 .65rem;
 }
@@ -69,14 +82,17 @@
 .report-heading { border-bottom: 1px solid var(--line); }
 [data-testid="stMetric"] {
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border-block-start: 2px solid var(--line);
   padding: .85rem 1rem;
 }
 [data-testid="stMetricValue"] {
+  color: var(--ink);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   font-size: clamp(1.35rem, 2.65vw, 2rem);
 }
+.st-key-report-total [data-testid="stMetric"] { border-color: var(--amount); }
+.st-key-report-total [data-testid="stMetricValue"], .category-line b { color: var(--amount); }
 
 .category-list { margin: 0; padding: 0; list-style: none; }
 .category-list li { padding: .9rem 0; border-bottom: 1px solid var(--line); }
@@ -90,6 +106,7 @@
 @media (max-width: 580px) {
   .stMainBlockContainer { padding-inline: 1rem; }
   .st-key-intake [data-testid="stFileUploaderDropzone"] { flex-wrap: wrap; gap: .7rem; }
+  .st-key-intake [data-testid="stFormSubmitButton"] button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .report-heading, .intake-heading { animation: none; }

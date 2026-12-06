@@ -12,7 +12,7 @@ SAVE_ERROR = "Chưa lưu được hóa đơn. Hãy đóng sổ CSV nếu đang m
 
 
 def review_invoice(image_hash, draft, drafts):
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2, vertical_alignment="bottom")
     ten = col1.text_input("Tên cửa hàng", value=str(draft.get("ten_cua_hang") or ""), key=f"store_{image_hash}")
     ngay = col2.text_input(
         "Ngày thanh toán (YYYY-MM-DD)",
@@ -20,6 +20,7 @@ def review_invoice(image_hash, draft, drafts):
         help="Nhập hoặc sửa ngày theo hóa đơn. Có thể để trống nếu không xác định được.",
         key=f"date_{image_hash}",
     )
+    col1, col2 = st.columns(2, vertical_alignment="bottom")
     tong = col1.number_input(
         "Tổng tiền (đ)", min_value=0, max_value=MAX_VND, step=1, value=draft["tong_tien"],
         key=f"total_{image_hash}"
@@ -37,7 +38,7 @@ def review_invoice(image_hash, draft, drafts):
     )
     items = st.data_editor(
         items_df,
-        column_config={"gia": st.column_config.NumberColumn("Giá (đ)", min_value=0, step=1)},
+        column_config={"ten_mon": "Tên món", "gia": st.column_config.NumberColumn("Giá (đ)", min_value=0, step=1)},
         num_rows="dynamic",
         key=f"items_{image_hash}",
     )
@@ -56,7 +57,7 @@ def review_invoice(image_hash, draft, drafts):
         st.warning("Tổng giá các món khác tổng tiền hóa đơn. Hãy kiểm tra giảm giá, thuế hoặc phí trước khi lưu.")
 
     # ---------- Bước 3: kiểm tra và lưu ----------
-    if st.button("Xác nhận và lưu", key=f"save_{image_hash}"):
+    if st.button("Xác nhận và lưu", type="primary", key=f"save_{image_hash}"):
         mon = []
         for ten_mon, gia in items.dropna(subset=["ten_mon"]).itertuples(index=False, name=None):
             ten_mon = str(ten_mon).strip()
@@ -203,20 +204,18 @@ def render_photo_invoice():
 
 
 def render_intake():
-    st.html("""
-        <div class="st-key-intake intake-heading">
-            <h1>Nhập hóa đơn</h1>
-            <p>Tải ảnh hóa đơn hoặc tự nhập khoản chi bạn muốn ghi lại.</p>
-        </div>
-    """)
-
     with st.container(key="intake"):
-        photo, manual = st.tabs(["Từ ảnh hóa đơn", "Tự tạo hóa đơn"])
+        st.html("""
+            <header class="intake-heading">
+                <h1>Nhập hóa đơn</h1>
+                <p>Kiểm tra thông tin trước khi ghi khoản chi vào sổ.</p>
+            </header>
+        """)
+        photo, manual = st.tabs(["Đọc từ ảnh", "Nhập tay"])
         with photo:
             render_photo_invoice()
         with manual:
             render_manual_invoice()
 
-    st.divider()
-    count = len(storage.load_expenses())
-    st.caption(f"Sổ hiện có {count} hóa đơn.")
+        count = len(storage.load_expenses())
+        st.html(f'<footer class="ledger-count">Hóa đơn trong sổ <strong>{count}</strong></footer>')

@@ -30,8 +30,8 @@ Dự án của Nhóm 18 · Trí tuệ nhân tạo (CS2046) · Track 1.1 (Applica
 
 ## 4. Danh Sách Các Tính Năng, Chức Năng
 
-- **Đọc hóa đơn từ ảnh:** Trong **Nhập hóa đơn → Từ ảnh hóa đơn**, chọn tối đa 5 ảnh PNG, JPG hoặc JPEG mỗi lượt. Dùng **Trích xuất bằng AI** cho một ảnh hoặc **Quét tất cả** cho nhiều ảnh. Kiểm tra tổng tiền, ngày và các mặt hàng trước khi bấm **Xác nhận và lưu** cho từng bản nháp. Ứng dụng phát hiện ảnh trùng theo nội dung tệp.
-- **Nhập tay:** Trong **Nhập hóa đơn → Tự tạo hóa đơn**, điền tổng tiền, chọn danh mục và bổ sung tên cửa hàng hoặc ngày thanh toán nếu có.
+- **Đọc hóa đơn từ ảnh:** Trong **Nhập hóa đơn → Đọc từ ảnh**, chọn tối đa 5 ảnh PNG, JPG hoặc JPEG mỗi lượt. Dùng **Trích xuất bằng AI** cho một ảnh hoặc **Quét tất cả** cho nhiều ảnh. Kiểm tra tổng tiền, ngày và các mặt hàng trước khi bấm **Xác nhận và lưu** cho từng bản nháp. Ứng dụng phát hiện ảnh trùng theo nội dung tệp.
+- **Nhập tay:** Trong **Nhập hóa đơn → Nhập tay**, điền tổng tiền, chọn danh mục và bổ sung tên cửa hàng hoặc ngày thanh toán nếu có.
 - **Xem báo cáo:** So sánh chi tiêu theo tháng, xem chi theo ngày và xem số tiền, tỷ trọng theo danh mục.
 - **Tra cứu, sửa và xóa:** Trong **Chi tiết hóa đơn**, lọc theo ngày hoặc tên cửa hàng, rồi mở hóa đơn và bật **Sửa hoặc xóa**.
 
