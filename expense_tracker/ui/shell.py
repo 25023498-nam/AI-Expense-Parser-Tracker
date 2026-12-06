@@ -16,7 +16,7 @@ def run_app():
         "Hóa đơn": [
             st.Page(render_intake, title="Nhập hóa đơn", icon=":material/add_a_photo:", default=True),
         ],
-        "Dashboard": [
+        "Báo cáo": [
             st.Page(monthly, title="Chi tiêu theo tháng", icon=":material/calendar_month:", url_path="Dashboard"),
             st.Page(categories, title="Chi tiêu theo danh mục", icon=":material/donut_large:", url_path="danh-muc"),
             st.Page(invoices, title="Chi tiết hóa đơn", icon=":material/receipt_long:", url_path="hoa-don"),
@@ -35,12 +35,12 @@ def run_app():
             .stApp {{
                 background-image: {images[st.context.theme.type == "dark"]};
                 background-image: light-dark({", ".join(images)});
-                background-size: 100% 100%;
+                background-size: cover;
                 background-position: top center;
                 background-repeat: no-repeat;
                 background-attachment: fixed;
             }}
-            .stMainBlockContainer {{ max-width: 760px; }}
+            .stMainBlockContainer {{ max-width: 840px; }}
             </style>
         """)
 

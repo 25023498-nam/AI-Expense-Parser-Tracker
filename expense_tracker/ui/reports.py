@@ -30,7 +30,7 @@ def chart(frame, label, title, mark):
     st.vega_lite_chart(frame, {
         "height": 240,
         "background": "transparent",
-        "mark": {"type": mark, "color": "#398568", **(
+        "mark": {"type": mark, "color": "#80c9a6" if st.context.theme.type == "dark" else "#287051", **(
             {"cornerRadiusTopLeft": 6, "cornerRadiusTopRight": 6, "size": 28}
             if mark == "bar" else {"point": True}
         )},
@@ -59,7 +59,7 @@ def monthly():
     month = month_filter.selectbox("Tháng xem chi tiết", options, format_func=lambda value: value.strftime("%m/%Y"))
     selected = dated[dated["thang"].eq(month)]
     total, count, average = st.columns(3)
-    total.metric("Tổng chi trong tháng", money(selected["tong_tien"].sum()))
+    total.container(key="report-total").metric("Tổng chi trong tháng", money(selected["tong_tien"].sum()))
     count.metric("Hóa đơn trong tháng", len(selected))
     average.metric("Trung bình mỗi hóa đơn", money(selected["tong_tien"].mean()) if len(selected) else "—")
 
@@ -93,7 +93,7 @@ def categories():
     totals = selected.groupby("danh_muc")["tong_tien"].sum().sort_values(ascending=False)
     totals = totals[totals > 0]
     total = totals.sum()
-    st.metric("Tổng chi trong kỳ", money(selected["tong_tien"].sum()))
+    st.container(key="report-total").metric("Tổng chi trong kỳ", money(selected["tong_tien"].sum()))
     if not total:
         st.info("Kỳ này chưa có khoản chi để hiển thị.")
         return
@@ -105,7 +105,7 @@ def categories():
         rows.append(f"""
             <li>
               <div class="category-line"><strong>{escape(category)}</strong>
-                <span>{money(amount)} · {label}%</span></div>
+                <span><b>{money(amount)}</b> · {label}%</span></div>
               <div class="category-track" aria-hidden="true">
                 <div class="category-fill" style="width:{percentage:.4f}%"></div></div>
             </li>
@@ -131,10 +131,6 @@ def categories():
                 "height": 440,
                 "background": "transparent",
                 "layer": [
-                    {
-                        "mark": {**arc, "color": "#0a2117", "opacity": 0.5},
-                        "encoding": {**arc_encoding, "y": {"value": {"expr": "height / 2 + 7"}}},
-                    },
                     {
                         "mark": arc,
                         "encoding": {
@@ -189,7 +185,7 @@ def invoices():
 
     count, total = st.columns(2)
     count.metric("Hóa đơn tìm thấy", len(frame))
-    total.metric("Tổng tiền", money(frame["tong_tien"].sum()))
+    total.container(key="report-total").metric("Tổng tiền", money(frame["tong_tien"].sum()))
     if frame.empty:
         st.info("Không tìm thấy hóa đơn phù hợp.")
         return
