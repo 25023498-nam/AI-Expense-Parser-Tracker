@@ -20,14 +20,27 @@ class DuplicateImageError(ValueError):
 
 
 def ensure_database():
-    """Tạo thư mục data và file CSV với tiêu đề cột, nếu chưa có."""
+    """Tạo thư mục dữ liệu và khởi tạo CSV có hàng tiêu đề khi chưa có sổ.
+
+    Raises:
+        OSError: Khi không thể tạo thư mục hoặc tệp CSV.
+    """
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not DB_PATH.exists():
         pd.DataFrame(columns=COLUMNS).to_csv(DB_PATH, index=False, encoding="utf-8-sig")
 
 
 def load_expenses():
-    """Đọc toàn bộ lịch sử chi tiêu thành một bảng."""
+    """Đọc sổ chi tiêu dưới khóa và chuẩn bị cột tổng tiền cho báo cáo.
+
+    Returns:
+        DataFrame chứa mọi hóa đơn, gồm ID và mã băm ảnh. Tổng tiền được
+        chuyển sang kiểu số và dùng 0 cho ô thiếu hoặc không đọc được.
+
+    Raises:
+        OSError: Khi không thể đọc hoặc cập nhật tệp CSV.
+        pd.errors.ParserError: Khi pandas không thể phân tích cấu trúc CSV.
+    """
     with DATABASE_LOCK:
         df = _read_rows()
     df["tong_tien"] = pd.to_numeric(df["tong_tien"], errors="coerce").fillna(0)
@@ -35,7 +48,20 @@ def load_expenses():
 
 
 def _clean_record(record):
-    """Làm sạch một hóa đơn trước khi ghi vào CSV."""
+    """Chuẩn hóa dữ liệu hóa đơn thành các giá trị có thể ghi vào CSV.
+
+    Args:
+        record: Mapping chứa tổng tiền và các trường hóa đơn tùy chọn, gồm
+            tên cửa hàng, ngày, danh mục, danh sách món và mã băm ảnh.
+
+    Returns:
+        Dict gồm các cột dữ liệu hóa đơn. Ngày bỏ trống thành None, danh mục
+        ngoài danh sách thành Khác và danh sách món được mã hóa thành JSON.
+
+    Raises:
+        ValueError: Khi ngày hoặc tổng tiền không hợp lệ.
+        TypeError: Khi danh sách món chứa giá trị không thể mã hóa JSON.
+    """
     danh_sach = record.get("danh_sach_mon") or []
     total = parse_vnd(record.get("tong_tien"))
     if total is None:
@@ -52,7 +78,20 @@ def _clean_record(record):
 
 
 def save_expense(record):
-    """Kiểm tra trùng và lưu hóa đơn trong cùng một lần cập nhật CSV."""
+    """Thêm hóa đơn có ID mới vào sổ chi tiêu.
+
+    Giữ cùng một khóa trong lúc đọc, kiểm tra trùng ảnh và cập nhật CSV.
+
+    Args:
+        record: Mapping chứa các trường hóa đơn. Nếu có mã băm ảnh, mã này
+            được đối chiếu với các hóa đơn đã lưu.
+
+    Raises:
+        DuplicateImageError: Khi mã băm ảnh đã xuất hiện trong sổ.
+        ValueError: Khi ngày hoặc tổng tiền không hợp lệ.
+        TypeError: Khi danh sách món không thể mã hóa JSON.
+        OSError: Khi không thể đọc hoặc cập nhật tệp CSV.
+    """
     row = _clean_record(record)
     with DATABASE_LOCK:
         df = _read_rows()
@@ -65,6 +104,16 @@ def save_expense(record):
 
 
 def _write_rows(updated):
+    """Ghi toàn bộ sổ ra tệp tạm cùng thư mục rồi thay thế CSV hiện tại.
+
+    Dọn tệp tạm sau khi thử ghi, kể cả khi ghi hoặc thay thế thất bại.
+
+    Args:
+        updated: DataFrame chứa toàn bộ nội dung sổ sau khi cập nhật.
+
+    Raises:
+        OSError: Khi không thể tạo, ghi, thay thế hoặc dọn tệp.
+    """
     with NamedTemporaryFile(dir=DB_PATH.parent, delete=False) as temporary:
         temporary_path = Path(temporary.name)
     try:
@@ -73,7 +122,20 @@ def _write_rows(updated):
     finally:
         temporary_path.unlink(missing_ok=True)
 
+
 def _read_rows():
+    """Đọc các hàng CSV dưới dạng chuỗi, giữ ô trống là chuỗi rỗng.
+
+    Bổ sung cột mã băm rỗng khi cần. Nếu sổ cũ chưa có cột ID hóa đơn, cấp ID
+    cho từng hàng và ghi lại CSV. Hàm gọi cần giữ DATABASE_LOCK trong quá trình đọc.
+
+    Returns:
+        DataFrame chứa các hàng và các cột đã được bổ sung.
+
+    Raises:
+        OSError: Khi không thể tạo, đọc hoặc cập nhật tệp CSV.
+        pd.errors.ParserError: Khi pandas không thể phân tích cấu trúc CSV.
+    """
     ensure_database()
     rows = pd.read_csv(DB_PATH, dtype=str, keep_default_na=False, encoding="utf-8-sig")
     if "image_hash" not in rows:
@@ -85,6 +147,20 @@ def _read_rows():
 
 
 def change_invoice(invoice_id, changes=None):
+    """Cập nhật hoặc xóa đúng một hóa đơn trong sổ theo ID.
+
+    Args:
+        invoice_id: ID của hóa đơn đã lưu.
+        changes: Mapping các trường hóa đơn theo định dạng của save_expense,
+            hoặc None để xóa. Khi sửa, chỉ ghi tên cửa hàng, ngày thanh toán,
+            tổng tiền và danh mục.
+
+    Raises:
+        ValueError: Khi ID không khớp đúng một hàng, hoặc ngày hay tổng tiền
+            của dữ liệu sửa không hợp lệ.
+        TypeError: Khi danh sách món được truyền vào không thể mã hóa JSON.
+        OSError: Khi không thể đọc hoặc cập nhật tệp CSV.
+    """
     with DATABASE_LOCK:
         rows = _read_rows()
         matches = rows["invoice_id"].eq(invoice_id)

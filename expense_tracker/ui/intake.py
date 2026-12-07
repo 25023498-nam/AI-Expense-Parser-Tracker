@@ -12,6 +12,16 @@ SAVE_ERROR = "Chưa lưu được hóa đơn. Hãy đóng sổ CSV nếu đang m
 
 
 def review_invoice(image_hash, draft, drafts):
+    """Hiển thị biểu mẫu duyệt bản nháp và lưu khi người dùng xác nhận.
+
+    Nhắc khi ngày bỏ trống, cảnh báo khi ngày sai, thiếu tiền hoặc tổng các
+    món lệch tổng hóa đơn. Cho phép sửa thông tin và thêm hoặc xóa mặt hàng.
+
+    Args:
+        image_hash: Mã SHA-256 của ảnh, dùng để đặt khóa widget và kiểm tra trùng.
+        draft: Bản nháp đã chuẩn hóa từ ảnh đang được duyệt.
+        drafts: Dict bản nháp trong phiên. Bản nháp tương ứng được bỏ khi lưu thành công.
+    """
     col1, col2 = st.columns(2, vertical_alignment="bottom")
     ten = col1.text_input("Tên cửa hàng", value=str(draft.get("ten_cua_hang") or ""), key=f"store_{image_hash}")
     ngay = col2.text_input(
@@ -56,44 +66,58 @@ def review_invoice(image_hash, draft, drafts):
     elif len(prices) and tong is not None and sum(map(int, prices)) != tong:
         st.warning("Tổng giá các món khác tổng tiền hóa đơn. Hãy kiểm tra giảm giá, thuế hoặc phí trước khi lưu.")
 
-    # ---------- Bước 3: kiểm tra và lưu ----------
     if st.button("Xác nhận và lưu", type="primary", key=f"save_{image_hash}"):
-        mon = []
-        for ten_mon, gia in items.dropna(subset=["ten_mon"]).itertuples(index=False, name=None):
-            ten_mon = str(ten_mon).strip()
-            if not ten_mon:
-                continue
-            amount = parse_vnd(gia)
-            if pd.notna(gia) and amount is None:
-                st.error(f"Giá của món {ten_mon} phải là số nguyên VND không âm.")
-                return
-            mon.append({"ten_mon": ten_mon, "gia": amount})
-
-        # Dữ liệu chuẩn bị lưu
-        hoa_don_moi = {
+        _save_reviewed_invoice({
             "ngay_thanh_toan": ngay,
             "ten_cua_hang": ten,
             "tong_tien": tong,
             "danh_muc": danh_muc,
-            "danh_sach_mon": mon,
             "image_hash": image_hash,
-        }
+        }, items, drafts)
 
-        # Ghi thật vào CSV
-        try:
-            storage.save_expense(hoa_don_moi)
-        except storage.DuplicateImageError:
-            st.warning(DUPLICATE_MESSAGE)
-        except ValueError as error:
-            st.error(str(error))
-        except OSError:
-            st.error(SAVE_ERROR)
-        else:
-            drafts.pop(image_hash, None)
-            st.success("Đã lưu hóa đơn vào sổ.")
+
+def _save_reviewed_invoice(record, items, drafts):
+    """Kiểm tra danh sách món đã sửa và lưu hóa đơn ảnh vào sổ.
+
+    Bỏ qua dòng thiếu tên và giữ giá bỏ trống là None. Hiển thị lỗi khi giá
+    đã nhập không hợp lệ, hóa đơn không hợp lệ hoặc không ghi được CSV.
+    Hiển thị cảnh báo riêng khi ảnh đã có trong sổ.
+
+    Args:
+        record: Dict thông tin hóa đơn đã duyệt, gồm mã băm ảnh.
+        items: DataFrame từ bảng chỉnh sửa, gồm cột ten_mon và gia.
+        drafts: Dict bản nháp trong phiên, dùng để bỏ bản nháp đã lưu thành công.
+    """
+    mon = []
+    for ten_mon, gia in items.dropna(subset=["ten_mon"]).itertuples(index=False, name=None):
+        ten_mon = str(ten_mon).strip()
+        if not ten_mon:
+            continue
+        amount = parse_vnd(gia)
+        if pd.notna(gia) and amount is None:
+            st.error(f"Giá của món {ten_mon} phải là số nguyên VND không âm.")
+            return
+        mon.append({"ten_mon": ten_mon, "gia": amount})
+
+    try:
+        storage.save_expense({**record, "danh_sach_mon": mon})
+    except storage.DuplicateImageError:
+        st.warning(DUPLICATE_MESSAGE)
+    except ValueError as error:
+        st.error(str(error))
+    except OSError:
+        st.error(SAVE_ERROR)
+    else:
+        drafts.pop(record["image_hash"], None)
+        st.success("Đã lưu hóa đơn vào sổ.")
 
 
 def save_manual_invoice():
+    """Lưu hóa đơn nhập tay từ trạng thái phiên khi người dùng gửi biểu mẫu.
+
+    Ghi thông báo lỗi kiểm tra dữ liệu hoặc ghi tệp vào trạng thái phiên.
+    Khi thành công, xóa giá trị các ô nhập và đặt cờ để biểu mẫu báo đã lưu.
+    """
     state = st.session_state
     day = state.manual_day
     try:
@@ -114,6 +138,11 @@ def save_manual_invoice():
 
 
 def render_manual_invoice():
+    """Hiển thị biểu mẫu nhập tay và thông báo từ lần lưu gần nhất.
+
+    Đăng ký save_manual_invoice làm callback lưu và lấy thông báo ra khỏi
+    trạng thái phiên để chỉ hiển thị trong lần chạy lại sau khi gửi.
+    """
     with st.form("manual_invoice"):
         st.text_input("Cửa hàng hoặc dịch vụ", placeholder="Ví dụ: Grab", key="manual_name")
         st.number_input("Tổng tiền (đ)", value=None, min_value=0, max_value=MAX_VND,
@@ -130,6 +159,13 @@ def render_manual_invoice():
 
 
 def render_photo_invoice():
+    """Hiển thị luồng tải ảnh, trích xuất bằng Gemini và duyệt bản nháp.
+
+    Giới hạn số ảnh mỗi lượt, đối chiếu mã băm với sổ và các ảnh cùng lượt,
+    rồi giữ trong phiên những bản nháp có ảnh còn được chọn. Với một ảnh, cho
+    phép trích xuất lại và đặt lại widget sau khi có bản nháp mới. Với nhiều
+    ảnh, chỉ gửi các ảnh chưa có bản nháp và báo riêng ảnh thiếu kết quả.
+    """
     uploads = st.file_uploader(
         f"Chọn ảnh PNG, JPG hoặc JPEG (tối đa {MAX_IMAGES_PER_REQUEST} ảnh)",
         type=["png", "jpg", "jpeg"],
@@ -204,6 +240,7 @@ def render_photo_invoice():
 
 
 def render_intake():
+    """Hiển thị trang nhập hóa đơn từ ảnh hoặc bằng tay và số hóa đơn đã lưu."""
     with st.container(key="intake"):
         st.html("""
             <header class="intake-heading">

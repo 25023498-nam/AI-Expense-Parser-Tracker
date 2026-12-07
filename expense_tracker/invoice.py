@@ -12,7 +12,16 @@ MAX_VND = 2**53 - 1  # Giới hạn số nguyên chính xác của ô nhập tr�
 
 
 def parse_vnd(value):
-    """Đọc số nguyên VND hoặc chuỗi có dấu phân cách hàng nghìn."""
+    """Chuẩn hóa số tiền thành số nguyên VND trong giới hạn ô nhập.
+
+    Args:
+        value: Số nguyên, số thực có giá trị nguyên, Decimal có giá trị nguyên
+            hoặc chuỗi chữ số có thể dùng dấu chấm phân cách hàng nghìn.
+
+    Returns:
+        Số nguyên từ 0 đến MAX_VND, hoặc None nếu giá trị thiếu, sai định dạng
+        hay ngoài giới hạn. Giá trị bool cũng được xem là không hợp lệ.
+    """
     if isinstance(value, bool):
         return None
     if isinstance(value, Integral):
@@ -32,7 +41,18 @@ def parse_vnd(value):
 
 
 def parse_payment_date(value):
-    """Chuẩn hóa ngày ISO hoặc trả về None nếu chưa có ngày."""
+    """Chuẩn hóa ngày thanh toán và kiểm tra ngày theo lịch.
+
+    Args:
+        value: Ngày hoặc giá trị có biểu diễn chuỗi theo dạng YYYY-MM-DD.
+            None, chuỗi rỗng và chuỗi "none" hoặc "null" biểu thị ngày bỏ trống.
+
+    Returns:
+        Chuỗi ngày YYYY-MM-DD hoặc None nếu bỏ trống.
+
+    Raises:
+        ValueError: Khi ngày sai định dạng hoặc không tồn tại trên lịch.
+    """
     if value is None:
         return None
     value = str(value).strip()
@@ -47,7 +67,19 @@ def parse_payment_date(value):
 
 
 def normalize_draft(invoice):
-    """Kiểm tra dữ liệu AI trước khi đưa vào biểu mẫu."""
+    """Chuẩn hóa các trường AI trích xuất để người dùng duyệt hóa đơn.
+
+    Giữ nguyên chuỗi ngày sai để người dùng có thể sửa, dùng danh mục Khác
+    khi cần và chỉ giữ các mục có tên kiểu chuỗi. Tiền thiếu hoặc sai thành None.
+
+    Args:
+        invoice: Dữ liệu đã giải mã từ phản hồi của Gemini.
+
+    Returns:
+        Dict gồm tên cửa hàng, ngày thanh toán, tổng tiền, danh mục và danh
+        sách món. Trả về None nếu đầu vào không phải dict hoặc không có trường
+        hóa đơn nào được nhận diện.
+    """
     if not isinstance(invoice, dict) or not invoice.keys() & {
         "ten_cua_hang", "ngay_thanh_toan", "tong_tien", "danh_muc", "danh_sach_mon",
     }:

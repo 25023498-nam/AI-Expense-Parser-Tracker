@@ -9,10 +9,26 @@ from expense_tracker.invoice import CATEGORIES, parse_vnd
 
 
 def money(amount):
+    """Định dạng số tiền theo cách trình bày của báo cáo VND.
+
+    Args:
+        amount: Giá trị số cần hiển thị, có thể là số lẻ khi tính trung bình.
+
+    Returns:
+        Chuỗi làm tròn đến đơn vị đồng, phân cách hàng nghìn bằng dấu chấm
+        và kết thúc bằng ký hiệu đ.
+    """
     return f"{amount:,.0f}".replace(",", ".") + " đ"
 
 
 def expenses():
+    """Đọc và chuẩn hóa dữ liệu sổ chi tiêu cho các trang báo cáo.
+
+    Returns:
+        DataFrame có tên cửa hàng và danh mục dạng chuỗi, cột ngay kiểu
+        datetime đã bỏ phần giờ và cột thang kiểu Period. Ngày trống hoặc
+        không đọc được thành NaT.
+    """
     frame = storage.load_expenses()
     frame["ten_cua_hang"] = frame["ten_cua_hang"].fillna("").astype(str)
     frame["danh_muc"] = frame["danh_muc"].fillna("Khác").astype(str)
@@ -22,10 +38,24 @@ def expenses():
 
 
 def heading(title, description):
+    """Hiển thị tiêu đề và đoạn mô tả ở đầu trang báo cáo.
+
+    Args:
+        title: Tiêu đề hiển thị trong phần tử h1.
+        description: Nội dung mô tả hiển thị dưới tiêu đề.
+    """
     st.html(f'<div class="report-heading"><h1>{title}</h1><p>{description}</p></div>')
 
 
 def chart(frame, label, title, mark):
+    """Vẽ biểu đồ chi tiêu bằng Vega-Lite với màu theo giao diện Streamlit.
+
+    Args:
+        frame: DataFrame chứa cột tong_tien và cột nhãn trục ngang.
+        label: Tên cột dùng cho trục ngang.
+        title: Nhãn trục ngang trong thông tin hiện khi rê chuột lên biểu đồ.
+        mark: Kiểu biểu đồ Vega-Lite, dùng bar cho cột hoặc line cho đường.
+    """
     frame = frame.assign(tien=frame["tong_tien"].map(money))
     st.vega_lite_chart(frame, {
         "height": 240,
@@ -45,6 +75,12 @@ def chart(frame, label, title, mark):
 
 
 def monthly():
+    """Hiển thị báo cáo chi tiêu theo năm và tháng được chọn.
+
+    Tính tổng chi, số hóa đơn và trung bình tháng. So sánh tổng chi các tháng
+    trong năm và hiển thị diễn biến theo ngày của tháng có hóa đơn. Hóa đơn
+    thiếu ngày không được cộng vào báo cáo này.
+    """
     heading("Chi tiêu theo tháng", "So sánh các tháng và xem thời điểm phát sinh chi tiêu trong tháng đã chọn.")
     frame = expenses()
     dated = frame.dropna(subset=["thang"])
@@ -84,6 +120,12 @@ def monthly():
 
 
 def categories():
+    """Hiển thị cơ cấu chi tiêu theo danh mục trong kỳ người dùng chọn.
+
+    Cho phép xem một tháng có dữ liệu hoặc mọi thời điểm. Vẽ biểu đồ tròn
+    và bảng xếp hạng cho danh mục có tổng chi dương. Báo cáo mọi thời điểm
+    tính cả hóa đơn chưa có ngày.
+    """
     heading("Chi tiêu theo danh mục", "Xem khoản chi nào chiếm phần lớn trong sổ.")
     frame = expenses()
     months = sorted(frame["thang"].dropna().unique(), reverse=True)
@@ -162,6 +204,12 @@ def categories():
 
 
 def invoices():
+    """Hiển thị trang tra cứu hóa đơn với bộ lọc, tổng tiền và phân trang.
+
+    Lọc theo khoảng ngày, trạng thái thiếu ngày hoặc chuỗi con trong tên cửa
+    hàng. Thống kê toàn bộ kết quả lọc rồi hiển thị tối đa tám hóa đơn mỗi
+    trang, theo ngày giảm dần và để hóa đơn chưa có ngày ở cuối.
+    """
     heading("Chi tiết hóa đơn", "Chọn khoảng ngày hoặc tìm theo tên cửa hàng. Mở hóa đơn để xem các mặt hàng.")
     frame = expenses()
     mode = st.radio("Tra cứu theo ngày", ["Tất cả", "Khoảng ngày", "Chưa có ngày"], horizontal=True)
@@ -198,30 +246,52 @@ def invoices():
         page = st.selectbox("Trang kết quả", range(1, page_count + 1),
                             format_func=lambda value: f"{value} / {page_count}") if page_count > 1 else 1
         for row in frame.iloc[(page - 1) * per_page:page * per_page].itertuples():
-            date = row.ngay.strftime("%d/%m/%Y") if pd.notna(row.ngay) else "Chưa có ngày"
-            with st.expander(f"{row.ten_cua_hang or 'Chưa có tên'} · {money(row.tong_tien)}"):
-                st.caption(f"{date} · {row.danh_muc}")
-                try:
-                    items = json.loads(getattr(row, "danh_sach_mon", None) or "[]")
-                except (TypeError, ValueError):
-                    items = []
-                if isinstance(items, list):
-                    items = [item for item in items if isinstance(item, dict) and item.get("ten_mon")]
-                else:
-                    items = []
-                if not items:
-                    st.write("Hóa đơn chưa có danh sách mặt hàng.")
-                else:
-                    for item in items:
-                        amount = parse_vnd(item.get("gia"))
-                        price = money(amount) if amount is not None else "Chưa có giá"
-                        st.text(f'{item["ten_mon"]} · {price}')
+            _render_invoice_details(row)
 
-                if st.toggle("Sửa hoặc xóa", key=f"manage_{row.invoice_id}"):
-                    manage_invoice(row)
+
+def _render_invoice_details(row):
+    """Hiển thị một hóa đơn, các mặt hàng và tùy chọn mở biểu mẫu quản lý.
+
+    Dùng danh sách rỗng nếu JSON của các mặt hàng không đọc được hoặc sai
+    cấu trúc. Chỉ hiện mặt hàng có tên và dùng nhãn riêng khi giá thiếu hoặc sai.
+
+    Args:
+        row: Hàng từ DataFrame báo cáo, gồm ID, ngày đã chuẩn hóa, tên cửa
+            hàng, tổng tiền, danh mục và danh sách mặt hàng dạng JSON nếu có.
+    """
+    date = row.ngay.strftime("%d/%m/%Y") if pd.notna(row.ngay) else "Chưa có ngày"
+    with st.expander(f"{row.ten_cua_hang or 'Chưa có tên'} · {money(row.tong_tien)}"):
+        st.caption(f"{date} · {row.danh_muc}")
+        try:
+            items = json.loads(getattr(row, "danh_sach_mon", None) or "[]")
+        except (TypeError, ValueError):
+            items = []
+        if isinstance(items, list):
+            items = [item for item in items if isinstance(item, dict) and item.get("ten_mon")]
+        else:
+            items = []
+        if not items:
+            st.write("Hóa đơn chưa có danh sách mặt hàng.")
+        else:
+            for item in items:
+                amount = parse_vnd(item.get("gia"))
+                price = money(amount) if amount is not None else "Chưa có giá"
+                st.text(f'{item["ten_mon"]} · {price}')
+
+        if st.toggle("Sửa hoặc xóa", key=f"manage_{row.invoice_id}"):
+            manage_invoice(row)
 
 
 def manage_invoice(row):
+    """Hiển thị biểu mẫu sửa hóa đơn và nút xóa có bước xác nhận.
+
+    Hiển thị lỗi kiểm tra dữ liệu hoặc ghi tệp ngay trong trang. Chạy lại
+    trang sau khi lưu thay đổi hoặc xóa thành công để cập nhật kết quả.
+
+    Args:
+        row: Hàng hóa đơn chứa ID, tên cửa hàng, ngày thanh toán, tổng tiền
+            và danh mục dùng làm giá trị ban đầu của biểu mẫu.
+    """
     with st.form(f"edit_{row.invoice_id}"):
         name = st.text_input("Cửa hàng hoặc dịch vụ", value=row.ten_cua_hang)
         day = st.text_input("Ngày thanh toán (YYYY-MM-DD)", value=row.ngay_thanh_toan or "")

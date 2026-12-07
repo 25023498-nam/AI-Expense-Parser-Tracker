@@ -10,6 +10,14 @@ ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
 
 def run_app():
+    """Cấu hình Streamlit, áp dụng giao diện và chạy trang được chọn.
+
+    Đăng ký trang nhập hóa đơn làm mặc định, nạp CSS dùng chung và đặt ảnh
+    nền theo giao diện sáng hoặc tối trên trang nhập.
+
+    Raises:
+        OSError: Khi không thể đọc tệp CSS hoặc ảnh nền.
+    """
     st.set_page_config(page_title="Sổ chi tiêu", page_icon=":material/receipt_long:", layout="wide")
 
     page = st.navigation({

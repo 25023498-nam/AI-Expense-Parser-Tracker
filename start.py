@@ -14,6 +14,15 @@ VENV = ROOT / ".venv"
 
 
 def run_in_project_environment():
+    """Tạo môi trường ảo của dự án nếu cần rồi chạy lại trình khởi động.
+
+    Returns:
+        Mã thoát của tiến trình chạy start.py trong môi trường ảo.
+
+    Raises:
+        OSError: Khi không thể khởi chạy tiến trình.
+        subprocess.CalledProcessError: Khi lệnh tạo môi trường ảo thất bại.
+    """
     python = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not python.is_file() or not (VENV / "pyvenv.cfg").is_file():
         print("Đang tạo môi trường Python...", flush=True)
@@ -23,6 +32,14 @@ def run_in_project_environment():
 
 
 def install_requirements():
+    """Cài thư viện cho trình thông dịch đang chạy khi requirements.txt thay đổi.
+
+    Chỉ ghi dấu kiểm SHA-256 vào môi trường Python sau khi pip cài thành công.
+
+    Raises:
+        OSError: Khi không thể đọc, ghi tệp hoặc khởi chạy pip.
+        subprocess.CalledProcessError: Khi pip không cài được thư viện.
+    """
     requirements = ROOT / "requirements.txt"
     stamp = Path(sys.prefix) / ".requirements.sha256"
     checksum = hashlib.sha256(requirements.read_bytes()).hexdigest()
@@ -39,6 +56,18 @@ def install_requirements():
 
 
 def get_api_key():
+    """Lấy khóa Gemini từ biến môi trường, tệp .env hoặc lời nhắc trong terminal.
+
+    Ưu tiên biến môi trường, bỏ qua khóa mẫu và lưu khóa mới nhập vào .env.
+
+    Returns:
+        Khóa Gemini hoặc chuỗi rỗng nếu người dùng chọn nhập tay.
+
+    Raises:
+        getpass.GetPassWarning: Khi terminal không thể ẩn nội dung nhập.
+        EOFError: Khi luồng nhập kết thúc trước khi người dùng trả lời.
+        OSError: Khi không thể đọc hoặc ghi tệp cấu hình.
+    """
     from dotenv import dotenv_values, set_key
 
     env_file = ROOT / ".env"
@@ -64,6 +93,13 @@ def get_api_key():
 
 
 def main():
+    """Chuẩn bị môi trường, thư viện và khóa rồi chạy Streamlit trên máy cục bộ.
+
+    Returns:
+        Mã thoát của trình khởi động trong môi trường ảo nếu chuyển tiếp sang
+        tiến trình đó. Nếu chạy trực tiếp, trả về 0 khi kết thúc bình thường
+        hoặc bị người dùng ngắt, và 1 khi xử lý lỗi khởi động.
+    """
     try:
         if Path(sys.prefix).resolve() != VENV.resolve():
             return run_in_project_environment()

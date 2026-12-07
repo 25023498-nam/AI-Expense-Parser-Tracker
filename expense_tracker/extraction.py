@@ -52,6 +52,14 @@ Cấu trúc JSON:
 
 
 def get_client():
+    """Tạo client Gemini bằng khóa trong biến môi trường GEMINI_API_KEY.
+
+    Returns:
+        Đối tượng genai.Client dùng để gửi yêu cầu đến Gemini.
+
+    Raises:
+        RuntimeError: Khi biến GEMINI_API_KEY thiếu hoặc rỗng.
+    """
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("Chưa có GEMINI_API_KEY. Hãy tạo file .env theo hướng dẫn trong README.")
@@ -59,7 +67,21 @@ def get_client():
 
 
 def extract_invoice_data(image_path):
-    """Đọc ảnh hóa đơn và trả về dict theo schema đã định nghĩa."""
+    """Chuyển ảnh hóa đơn sang RGB, gửi đến Gemini và chuẩn hóa bản nháp.
+
+    Args:
+        image_path: Đường dẫn ảnh hoặc luồng ảnh nhị phân Pillow có thể đọc.
+
+    Returns:
+        Dict bản nháp gồm tên cửa hàng, ngày, tổng tiền, danh mục và các món.
+
+    Raises:
+        OSError: Khi không thể mở hoặc giải mã ảnh.
+        Image.DecompressionBombError: Khi ảnh vượt giới hạn an toàn của Pillow.
+        RuntimeError: Khi chưa có khóa Gemini.
+        ValueError: Khi phản hồi không phải JSON hoặc thiếu dữ liệu hóa đơn.
+        google.genai.errors.APIError: Khi SDK nhận lỗi từ Gemini.
+    """
     with Image.open(image_path) as image:
         invoice = normalize_draft(_generate_json([image.convert("RGB"), PROMPT]))
     if invoice is None:
@@ -68,7 +90,22 @@ def extract_invoice_data(image_path):
 
 
 def extract_invoice_batch(files):
-    """Đọc nhiều ảnh trong một yêu cầu, ghép kết quả bằng ID của ảnh."""
+    """Gửi các ảnh đọc được trong một yêu cầu và ghép bản nháp theo ID ảnh.
+
+    Bỏ qua ảnh Pillow không đọc được, ID lạ, ID xuất hiện nhiều lần và hóa đơn
+    không hợp lệ trong phản hồi. Chỉ gọi Gemini khi có ít nhất một ảnh đọc được.
+
+    Args:
+        files: Mapping từ ID ảnh kiểu chuỗi đến luồng ảnh có thể tua về đầu.
+
+    Returns:
+        Dict ánh xạ ID ảnh đã gửi đến bản nháp hợp lệ, có thể rỗng.
+
+    Raises:
+        RuntimeError: Khi cần gọi Gemini nhưng chưa có khóa.
+        ValueError: Khi phản hồi không phải JSON hoặc không có dạng mảng.
+        google.genai.errors.APIError: Khi SDK nhận lỗi từ Gemini.
+    """
     rules = PROMPT.replace(
         "Hãy đọc ảnh và chỉ trả về một đối tượng JSON hợp lệ.",
         "Áp dụng các quy tắc và cấu trúc hóa đơn dưới đây riêng cho từng ảnh.",
@@ -115,6 +152,21 @@ def extract_invoice_batch(files):
 
 
 def _generate_json(contents):
+    """Yêu cầu Gemini trả JSON và giải mã phần văn bản của phản hồi.
+
+    Bỏ dấu hàng rào Markdown nếu mô hình vẫn chèn chúng vào kết quả.
+
+    Args:
+        contents: Nội dung gửi cho SDK, gồm lời nhắc, ảnh và nhãn ảnh nếu có.
+
+    Returns:
+        Giá trị Python giải mã từ JSON, chẳng hạn dict hoặc list.
+
+    Raises:
+        RuntimeError: Khi chưa có khóa Gemini.
+        ValueError: Khi văn bản phản hồi không phải JSON hợp lệ.
+        google.genai.errors.APIError: Khi SDK nhận lỗi từ Gemini.
+    """
     client = get_client()
     response = client.models.generate_content(
         model=MODEL_NAME,
