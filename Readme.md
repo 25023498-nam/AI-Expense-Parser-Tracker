@@ -36,3 +36,12 @@ Dự án của Nhóm 18 · Trí tuệ nhân tạo (CS2046) · Track 1.1 (Applica
 - **Tra cứu, sửa và xóa:** Trong **Chi tiết hóa đơn**, lọc theo ngày hoặc tên cửa hàng, rồi mở hóa đơn và bật **Sửa hoặc xóa**.
 
 **Quy tắc nhập liệu.** Tổng tiền là số nguyên VND không âm, ví dụ `45000`. Khi nhập tay, chọn ngày trên lịch (`DD/MM/YYYY`). Khi duyệt ảnh hoặc sửa hóa đơn, nhập ngày theo dạng `YYYY-MM-DD`, ví dụ `2026-12-06`. Có thể để trống ngày. Hóa đơn thiếu ngày vẫn xuất hiện trong **Chi tiết hóa đơn** và báo cáo danh mục ở kỳ **Mọi thời điểm**.
+
+## 5. Chạy kiểm thử
+
+Sau khi cài các thư viện của dự án, chạy từ thư mục gốc:
+
+- Windows: `.venv\Scripts\python.exe -m unittest discover -s tests -v`
+- macOS/Linux: `.venv/bin/python -m unittest discover -s tests -v`
+
+Bộ test dùng ảnh JPEG trong `assets/images/`, phản hồi Gemini giả lập và sổ CSV trong thư mục tạm. Phần giao diện chạy bằng Streamlit AppTest.
